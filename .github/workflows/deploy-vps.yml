@@ -1,0 +1,56 @@
+name: Deploy Hermes Trading Office to Windows VPS
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "hermes-trading-office/**"
+      - ".github/workflows/deploy-vps.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-vps
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: [self-hosted, windows]
+    defaults:
+      run:
+        shell: powershell
+    env:
+      VPS_DIR: C:\Users\Administrator\.gemini\antigravity\scratch\hermes-trading-office
+    steps:
+      - name: Pull latest changes
+        run: |
+          if (-not (Test-Path $env:VPS_DIR)) {
+            throw "Direktori VPS tidak ditemukan: $env:VPS_DIR"
+          }
+          Set-Location $env:VPS_DIR
+          git pull --ff-only origin main
+
+      - name: Restart office_server.py
+        run: |
+          Set-Location $env:VPS_DIR
+          Get-CimInstance Win32_Process |
+            Where-Object { $_.CommandLine -like '*office_server.py*' } |
+            ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+          Start-Sleep -Seconds 2
+          Start-Process -FilePath "wscript.exe" -ArgumentList "`"$env:VPS_DIR\run_office.vbs`""
+          Start-Sleep -Seconds 5
+
+      - name: Health check port 8088
+        run: |
+          $logPath = Join-Path $env:VPS_DIR "office.log"
+          try {
+            $resp = Invoke-RestMethod -Uri "http://127.0.0.1:8088/api/health" -TimeoutSec 10
+            Write-Host "HEALTH OK:" ($resp | ConvertTo-Json -Compress)
+          } catch {
+            Write-Host "HEALTH CHECK GAGAL:" $_.Exception.Message
+            if (Test-Path $logPath) {
+              Write-Host "--- Tail office.log ---"
+              Get-Content $logPath -Tail 25
+            }
+            throw
+          }
