@@ -308,7 +308,7 @@ def execute_approved_trade(
     sl = float(plan.get("sl") or 0.0)
     tp = float(risk_report.get("target_tp") or plan.get("tp2") or plan.get("tp1") or 0.0)
     if "SCALP" in comment_prefix.upper() or "SCALP" in plan_key.upper():
-        tp = 0.0
+        tp = float(risk_report.get("target_tp") or plan.get("tp1") or 0.0)
 
     if not autotrade_enabled:
         return {"executed": False, "status": "STANDBY", "reason": "Autotrade NONAKTIF (switch di aplikasi HFH)."}

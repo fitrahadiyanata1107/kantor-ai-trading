@@ -438,17 +438,14 @@ def _score_scalp_m3(
     if m1_state == "SIDEWAYS/CHOPPY":
         no_trade_reasons.append("Struktur M1 sideways/choppy")
 
-    pip_size = 0.1 if "XAU" in symbol_key else (1.0 if "BTC" in symbol_key else 0.01)
-    tp_50_pips_dist = max(60.0 * pip_size, 1.5 * sl_dist)
-
     if want_buy:
         sl = round(min(m1_swing_low - 0.25 * atr_m1, price - min_sl_dist), digits)
         sl_dist = max(price - sl, 1e-6)
         if sl_dist < spread_price * 2.0:
             no_trade_reasons.append("Jarak SL terlalu sempit vs spread")
-        tp1 = round(price + tp_50_pips_dist, digits)
-        tp2 = round(price + max(tp_50_pips_dist * 1.5, 1.5 * sl_dist), digits)
-        tp3 = round(price + max(tp_50_pips_dist * 2.0, 2.0 * sl_dist), digits)
+        tp1 = round(price + sl_dist, digits)
+        tp2 = round(price + 1.5 * sl_dist, digits)
+        tp3 = round(price + 2.0 * sl_dist, digits)
         invalidation = f"Candle M1 close di bawah swing low {m1_swing_low}"
         direction = "NO TRADE" if no_trade_reasons else "BUY"
         score = bull_pts
@@ -457,9 +454,9 @@ def _score_scalp_m3(
         sl_dist = max(sl - price, 1e-6)
         if sl_dist < spread_price * 2.0:
             no_trade_reasons.append("Jarak SL terlalu sempit vs spread")
-        tp1 = round(price - tp_50_pips_dist, digits)
-        tp2 = round(price - max(tp_50_pips_dist * 1.5, 1.5 * sl_dist), digits)
-        tp3 = round(price - max(tp_50_pips_dist * 2.0, 2.0 * sl_dist), digits)
+        tp1 = round(price - sl_dist, digits)
+        tp2 = round(price - 1.5 * sl_dist, digits)
+        tp3 = round(price - 2.0 * sl_dist, digits)
         invalidation = f"Candle M1 close di atas swing high {m1_swing_high}"
         direction = "NO TRADE" if no_trade_reasons else "SELL"
         score = bear_pts
@@ -473,9 +470,9 @@ def _score_scalp_m3(
         is_b = bull_pts >= bear_pts
         sl = round(min(m1_swing_low - 0.25 * atr_m1, price - min_sl_dist), digits) if is_b else round(max(m1_swing_high + 0.25 * atr_m1, price + min_sl_dist), digits)
         sl_dist = abs(price - sl)
-        tp1 = round(price + tp_50_pips_dist, digits) if is_b else round(price - tp_50_pips_dist, digits)
-        tp2 = round(price + max(tp_50_pips_dist * 1.5, 1.5 * sl_dist), digits) if is_b else round(price - max(tp_50_pips_dist * 1.5, 1.5 * sl_dist), digits)
-        tp3 = round(price + max(tp_50_pips_dist * 2.0, 2.0 * sl_dist), digits) if is_b else round(price - max(tp_50_pips_dist * 2.0, 2.0 * sl_dist), digits)
+        tp1 = round(price + sl_dist, digits) if is_b else round(price - sl_dist, digits)
+        tp2 = round(price + 1.5 * sl_dist, digits) if is_b else round(price - 1.5 * sl_dist, digits)
+        tp3 = round(price + 2.0 * sl_dist, digits) if is_b else round(price - 2.0 * sl_dist, digits)
         invalidation = f"Tunggu struktur M1 sejajar M5 ({m5['bias']})"
 
     return {

@@ -435,12 +435,12 @@ def validate_scalp_m3_proposal(
 
     return {
         "status": "APPROVED",
-        "reason": "Setup Scalp M1 memenuhi aturan CRO (Trailing Stop, Tanpa TP).",
+        "reason": "Setup Scalp M1 memenuhi aturan CRO (TP:SL 1:1).",
         "lot_size": lot,
         "risk_amount": round(actual_risk, 2),
         "currency": currency,
         "rr_ratio": f"1:{rr_tp1}",
-        "target_tp": 0.0,
+        "target_tp": tp1,
         "daily_pnl": ai_daily_pnl,
         "daily_dd_pct": round(daily_dd_pct * 100, 2),
     }
