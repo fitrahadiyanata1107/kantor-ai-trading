@@ -1,0 +1,11 @@
+# Contoh konfigurasi Cloudflare Named Tunnel untuk Hermes Trading Office
+# Simpan sebagai: C:\Users\Administrator\.cloudflared\config.yml
+# Ganti <TUNNEL_ID> dan <DOMAIN_TETAP_ANDA> sesuai hasil setup_named_tunnel.bat
+
+tunnel: <TUNNEL_ID>
+credentials-file: C:\Users\Administrator\.cloudflared\<TUNNEL_ID>.json
+
+ingress:
+  - hostname: <DOMAIN_TETAP_ANDA>
+    service: http://127.0.0.1:8088
+  - service: http_status:404

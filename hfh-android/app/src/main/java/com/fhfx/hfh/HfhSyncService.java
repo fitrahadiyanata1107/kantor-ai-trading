@@ -33,8 +33,8 @@ public class HfhSyncService extends Service {
     private static final int NOTIF_ID = 1001;
 
     private final OkHttpClient client = new OkHttpClient.Builder()
-            .connectTimeout(4, TimeUnit.SECONDS)
-            .readTimeout(5, TimeUnit.SECONDS)
+            .connectTimeout(8, TimeUnit.SECONDS)
+            .readTimeout(10, TimeUnit.SECONDS)
             .build();
     private final Handler handler = new Handler(Looper.getMainLooper());
     private volatile boolean running = false;

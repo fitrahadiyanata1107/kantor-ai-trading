@@ -76,6 +76,8 @@ public class MainActivity extends Activity {
 
     private static final String[] SYMS = {"XAUUSD", "BTCUSD", "USOIL"};
 
+    private boolean webErrorShown = false;
+
     private final BroadcastReceiver stateReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -84,8 +86,18 @@ public class MainActivity extends Activity {
             if (err != null) {
                 pillMt5.setText("RECONNECT");
                 stylePill(pillMt5, "#3B1D1D", "#EF4444", "#FCA5A5");
+                if (txtMeta != null) {
+                    String hint = err.contains("502")
+                            ? "Server 8088 belum aktif di VPS (HTTP 502)"
+                            : (err.contains("530") ? "Tunnel Cloudflare offline (HTTP 530)" : err);
+                    txtMeta.setText("Server error: " + hint);
+                }
             } else if (json != null) {
                 renderJson(json);
+                if (webErrorShown && web3d != null) {
+                    webErrorShown = false;
+                    web3d.loadUrl(getServerUrl() + "/?embed=1");
+                }
             }
         }
     };
@@ -341,7 +353,27 @@ public class MainActivity extends Activity {
         ws.setDomStorageEnabled(true);
         ws.setCacheMode(WebSettings.LOAD_NO_CACHE);
         web3d.clearCache(true);
-        web3d.setWebViewClient(new WebViewClient());
+        web3d.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onReceivedHttpError(WebView view, android.webkit.WebResourceRequest request, android.webkit.WebResourceResponse errorResponse) {
+                if (request != null && request.isForMainFrame()) {
+                    int code = errorResponse != null ? errorResponse.getStatusCode() : 0;
+                    if (code >= 400) {
+                        showWebErrorPage(view, "HTTP " + code, code == 502
+                                ? "Tunnel Cloudflare aktif, tetapi server Kantor AI (port 8088) di VPS belum berjalan."
+                                : (code == 530 ? "Tunnel Cloudflare offline atau URL sudah berubah." : "Server mengembalikan error HTTP " + code + "."));
+                    }
+                }
+            }
+
+            @Override
+            public void onReceivedError(WebView view, android.webkit.WebResourceRequest request, android.webkit.WebResourceError error) {
+                if (request != null && request.isForMainFrame()) {
+                    CharSequence desc = error != null ? error.getDescription() : "Koneksi gagal";
+                    showWebErrorPage(view, "Offline", "Gagal terhubung ke server: " + desc);
+                }
+            }
+        });
         web3d.setOnTouchListener((v, event) -> {
             v.getParent().requestDisallowInterceptTouchEvent(true);
             return false;
@@ -632,7 +664,27 @@ public class MainActivity extends Activity {
         }).start();
     }
 
+    private void showWebErrorPage(WebView view, String title, String detail) {
+        webErrorShown = true;
+        String safeUrl = android.text.TextUtils.htmlEncode(getServerUrl());
+        String safeTitle = android.text.TextUtils.htmlEncode(title);
+        String safeDetail = android.text.TextUtils.htmlEncode(detail);
+        String html = "<!DOCTYPE html><html><body style='margin:0;background:#040A08;color:#E2E8F0;"
+                + "font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;padding:20px;box-sizing:border-box;'>"
+                + "<div style='background:#071510;border:1px solid #EF4444;border-radius:12px;padding:18px;max-width:420px;text-align:center;'>"
+                + "<div style='color:#FCA5A5;font-size:15px;font-weight:bold;margin-bottom:8px;'>Kantor AI Tidak Terhubung (" + safeTitle + ")</div>"
+                + "<div style='color:#CBD5E1;font-size:12px;line-height:1.5;margin-bottom:10px;'>" + safeDetail + "</div>"
+                + "<div style='color:#94A3B8;font-size:10px;word-break:break-all;margin-bottom:12px;'>" + safeUrl + "</div>"
+                + "<div style='color:#34D399;font-size:11px;'>Aplikasi akan otomatis memuat ulang saat server VPS aktif kembali.</div>"
+                + "</div></body></html>";
+        view.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null);
+    }
+
     private void triggerCio() {
+        if (webErrorShown && web3d != null) {
+            webErrorShown = false;
+            web3d.loadUrl(getServerUrl() + "/?embed=1");
+        }
         Toast.makeText(this, "Menjalankan analisa 5-Agent CIO...", Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             try {

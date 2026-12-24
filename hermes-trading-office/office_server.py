@@ -154,13 +154,17 @@ def _build_state(snap: dict[str, Any], cio_report: dict[str, Any], agent_states:
 async def _tick_loop() -> None:
     global latest_state
     interval = float(os.getenv("OFFICE_TICK_SECONDS", "1.5"))
+    first_tick = True
     while True:
         try:
-            macro = await _refresh_macro_if_needed(force=False)
-            snap, cio_rep, ag_states = await asyncio.to_thread(_collect_and_orchestrate, macro, True)
-            asyncio.create_task(_refresh_ai_if_needed(snap, force=False))
+            macro = await _refresh_macro_if_needed(force=first_tick)
+            snap, cio_rep, ag_states = await asyncio.to_thread(_collect_and_orchestrate, macro, not first_tick)
+            asyncio.create_task(_refresh_ai_if_needed(snap, force=first_tick))
             latest_state = _build_state(snap, cio_rep, ag_states)
             await ws_manager.broadcast(latest_state)
+            if first_tick:
+                first_tick = False
+                logger.info("Hermes 5-Agent 3D AI Trading Office active (mt5_connected=%s)", snap.get("mt5_connected"))
         except asyncio.CancelledError:
             break
         except Exception as exc:
@@ -170,13 +174,8 @@ async def _tick_loop() -> None:
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    global latest_state
-    macro = await _refresh_macro_if_needed(force=True)
-    snap, cio_rep, ag_states = await asyncio.to_thread(_collect_and_orchestrate, macro, False)
-    latest_state = _build_state(snap, cio_rep, ag_states)
-    asyncio.create_task(_refresh_ai_if_needed(snap, force=True))
     task = asyncio.create_task(_tick_loop())
-    logger.info("Hermes 5-Agent 3D AI Trading Office active (mt5_connected=%s)", snap.get("mt5_connected"))
+    logger.info("Hermes 5-Agent 3D AI Trading Office starting tick loop...")
     try:
         yield
     finally:
@@ -246,6 +245,15 @@ async def api_mobile_state() -> dict[str, Any]:
             "rr_ratio": dec.get("rr_ratio", "-"),
         }
 
+    recap = cio.get("recap", {"opened": 0, "hit_tp": 0, "hit_be": 0, "hit_sl": 0, "days": 30})
+    daily_recap = {
+        "opened": recap.get("opened", 0),
+        "tp": recap.get("hit_tp", recap.get("tp", 0)),
+        "be": recap.get("hit_be", recap.get("be", 0)),
+        "sl": recap.get("hit_sl", recap.get("sl", 0)),
+        "date_wib": recap.get("date_wib", ""),
+    }
+
     return {
         "ok": True,
         "timestamp_utc": snap.get("timestamp_utc"),
@@ -258,14 +266,23 @@ async def api_mobile_state() -> dict[str, Any]:
             "balance": acc.get("balance", 0.0),
             "equity": acc.get("equity", 0.0),
             "floating_pnl": acc.get("profit", 0.0),
+            "profit": acc.get("profit", 0.0),
             "daily_pnl": cio.get("daily_pnl", 0.0),
             "margin_free": acc.get("margin_free", 0.0),
+            "positions_count": len(positions),
         },
         "open_positions": positions,
+        "positions": positions,
         "macro": cio.get("macro") or {},
         "cio_verdict": cio.get("verdict", "Standby"),
+        "cio": {
+            "verdict": cio.get("verdict", "Standby"),
+            "decisions": cio.get("decisions") or {},
+            "daily_recap": daily_recap,
+        },
         "journal_count": cio.get("journal_count", 0),
-        "recap": cio.get("recap", {"opened": 0, "hit_tp": 0, "hit_sl": 0, "days": 30}),
+        "recap": recap,
+        "daily_recap": daily_recap,
         "agents": agents,
         "instruments": compact_insts,
     }
