@@ -1,0 +1,684 @@
+(() => {
+  "use strict";
+
+  const canvas = document.getElementById("officeCanvas");
+  const ctx = canvas.getContext("2d");
+
+  const elClock = document.getElementById("wibClock");
+  const elDate = document.getElementById("wibDate");
+  const elMode = document.getElementById("modeBadge");
+  const elSpread = document.getElementById("spreadChip");
+  const elNews = document.getElementById("newsChip");
+  const elAi = document.getElementById("aiChip");
+  const elHeadline = document.getElementById("targetHeadline");
+  const elPips = document.getElementById("pipsBadge");
+  const elChecklist = document.getElementById("checklistList");
+  const elWsStatus = document.getElementById("wsStatusText");
+  const elBossStatus = document.getElementById("bossStatusText");
+
+  let appState = {
+    symbol: "XAUUSD",
+    price: 3712.95,
+    prev_price: 3712.95,
+    spread: 0.22,
+    bias_m15: "BULLISH",
+    timeframes: "M5 & M15",
+    zone: { type: "BUY", low: 3700.51, high: 3708.34, pips_away: 4.6 },
+    target_headline: "Menunggu harga ke zona buy 3700.51-3708.34",
+    m15_candles: [],
+    checklist: [
+      { id: 1, label: "Bias M15 searah zona buy", done: true, agent: "ANALIS" },
+      { id: 2, label: "Zona buy M15 teridentifikasi", done: true, agent: "PEMBURU" },
+      { id: 3, label: "Harga sudah sentuh zona", done: false, agent: "PEMBURU" },
+      { id: 4, label: "Likuiditas sudah disapu", done: false, agent: "PEMBURU" },
+      { id: 5, label: "Tidak ada berita besar dekat", done: true, agent: "SATPAM" },
+      { id: 6, label: "MSS di M5 -> entry otomatis", done: false, agent: "BOS" },
+    ],
+    active_speaker: "PEMBURU",
+    agents: {
+      ANALIS: { id: "ANALIS", name: "Analis", status: "BIAS BULLISH", speech: "Struktur M15 masih bullish." },
+      PEMBURU: { id: "PEMBURU", name: "Pemburu Zona", status: "SCANNING OB/FVG", speech: "Pantau zona buy 3700.51-3708.34." },
+      SATPAM: { id: "SATPAM", name: "Satpam", status: "AMAN", speech: "Tidak ada berita USD dekat." },
+      BOS: { id: "BOS", name: "Bos", status: "STANDBY", speech: "Menunggu semua checklist hijau." },
+    },
+    news: { safe: true, upcoming_event: null, minutes_to_event: null },
+    meta: { simulation_mode: true, mt5_connected: false, gemini_enabled: false },
+  };
+
+  // Virtual coordinate system tuned to fit full isometric room with clean margins
+  const VW = 900;
+  const VH = 820;
+
+  function resizeCanvas() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(300, Math.floor(rect.height * dpr));
+  }
+
+  window.addEventListener("resize", resizeCanvas);
+  resizeCanvas();
+
+  // Isometric helper: maps grid (gx, gy, gz) in [-5..5] to virtual 2D screen coords
+  function iso(gx, gy, gz = 0) {
+    const originX = VW * 0.5;
+    const originY = VH * 0.55;
+    const tileW = 50;
+    const tileH = 25;
+    return {
+      x: originX + (gx - gy) * tileW,
+      y: originY + (gx + gy) * tileH - gz * 32,
+    };
+  }
+
+  function updateClock() {
+    const now = new Date();
+    const timeFmt = new Intl.DateTimeFormat("id-ID", {
+      timeZone: "Asia/Jakarta",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false,
+    }).format(now);
+    const dateFmt = new Intl.DateTimeFormat("id-ID", {
+      timeZone: "Asia/Jakarta",
+      weekday: "short",
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    }).format(now);
+    elClock.textContent = `${timeFmt.replace(/\./g, ":")} WIB`;
+    elDate.textContent = dateFmt;
+  }
+
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  function renderDomHud() {
+    const meta = appState.meta || {};
+    const tf = appState.timeframes || "M5 & M15";
+    const modeText = meta.mt5_connected
+      ? `MT5 LIVE (${appState.symbol}) • TF ${tf}`
+      : `MODE SIMULASI • TF ${tf}`;
+    elMode.textContent = modeText;
+
+    elSpread.textContent = `Spread: ${(appState.spread ?? 0.22).toFixed(2)}`;
+    const news = appState.news || {};
+    elNews.textContent = news.safe
+      ? "News USD: Aman"
+      : `News USD: ${news.upcoming_event || "Waspada"} (${news.minutes_to_event}m)`;
+    elNews.style.color = news.safe ? "#a7f3d0" : "#fda4af";
+    elAi.textContent = meta.gemini_enabled ? "AI: Gemini Flash" : "AI: SMC Engine";
+
+    elHeadline.textContent = appState.target_headline || "";
+    const pips = appState.zone?.pips_away ?? 0;
+    elPips.textContent = pips <= 0 ? "DI ZONA" : `${pips.toFixed(1)} pips`;
+
+    const bossStatus = appState.agents?.BOS?.status || "STANDBY";
+    elBossStatus.textContent = `BOS: ${bossStatus}`;
+
+    // Update 6 checklist rows
+    elChecklist.innerHTML = "";
+    for (const item of appState.checklist || []) {
+      const li = document.createElement("li");
+      li.className = `check-row${item.done ? " done" : ""}`;
+
+      const left = document.createElement("div");
+      left.className = "check-left";
+
+      const icon = document.createElement("span");
+      icon.className = "check-icon";
+      icon.textContent = item.done ? "✓" : "•";
+
+      const label = document.createElement("span");
+      label.className = "check-label";
+      label.textContent = item.label;
+
+      left.appendChild(icon);
+      left.appendChild(label);
+
+      const tag = document.createElement("span");
+      tag.className = `agent-tag tag-${item.agent}`;
+      tag.textContent = item.agent;
+
+      li.appendChild(left);
+      li.appendChild(tag);
+      elChecklist.appendChild(li);
+    }
+  }
+
+  // Drawing primitives for isometric office
+  function fillPoly(pts, fill, stroke = null, lineWidth = 1.5) {
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.closePath();
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = lineWidth;
+      ctx.stroke();
+    }
+  }
+
+  function drawIsoBox(gx, gy, gz, w, d, h, topCol, leftCol, rightCol, strokeCol) {
+    const p000 = iso(gx, gy, gz);
+    const p100 = iso(gx + w, gy, gz);
+    const p110 = iso(gx + w, gy + d, gz);
+    const p010 = iso(gx, gy + d, gz);
+
+    const p001 = iso(gx, gy, gz + h);
+    const p101 = iso(gx + w, gy, gz + h);
+    const p111 = iso(gx + w, gy + d, gz + h);
+    const p011 = iso(gx, gy + d, gz + h);
+
+    fillPoly([p010, p110, p111, p011], leftCol, strokeCol, 1);
+    fillPoly([p100, p110, p111, p101], rightCol, strokeCol, 1);
+    fillPoly([p001, p101, p111, p011], topCol, strokeCol, 1);
+  }
+
+  function drawRoom(t) {
+    // Floor diamond (-4..4, -4..4)
+    const f0 = iso(-4.2, -4.2, 0);
+    const f1 = iso(4.2, -4.2, 0);
+    const f2 = iso(4.2, 4.2, 0);
+    const f3 = iso(-4.2, 4.2, 0);
+    fillPoly([f0, f1, f2, f3], "#081411", "rgba(16,245,160,0.35)", 2);
+
+    // Isometric floor grid lines
+    ctx.strokeStyle = "rgba(16, 245, 160, 0.09)";
+    ctx.lineWidth = 1;
+    for (let i = -4; i <= 4; i++) {
+      const a = iso(i, -4.2, 0);
+      const b = iso(i, 4.2, 0);
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+
+      const c = iso(-4.2, i, 0);
+      const d = iso(4.2, i, 0);
+      ctx.beginPath();
+      ctx.moveTo(c.x, c.y);
+      ctx.lineTo(d.x, d.y);
+      ctx.stroke();
+    }
+
+    // Back-left wall (along gy = -4.2) & Back-right wall (along gx = -4.2)
+    const wallH = 5.2;
+    const wl0 = iso(-4.2, -4.2, 0);
+    const wl1 = iso(4.2, -4.2, 0);
+    const wl2 = iso(4.2, -4.2, wallH);
+    const wl3 = iso(-4.2, -4.2, wallH);
+    fillPoly([wl0, wl1, wl2, wl3], "#0a1814", "rgba(16,245,160,0.22)", 1.5);
+
+    const wr0 = iso(-4.2, -4.2, 0);
+    const wr1 = iso(-4.2, 4.2, 0);
+    const wr2 = iso(-4.2, 4.2, wallH);
+    const wr3 = iso(-4.2, -4.2, wallH);
+    fillPoly([wr0, wr1, wr2, wr3], "#081310", "rgba(16,245,160,0.22)", 1.5);
+
+    // Neon trim strip along top of walls
+    ctx.strokeStyle = "rgba(16, 245, 160, 0.55)";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(wr2.x, wr2.y);
+    ctx.lineTo(wl3.x, wl3.y);
+    ctx.lineTo(wl2.x, wl2.y);
+    ctx.stroke();
+
+    // Left wall: M15 Chart Projector Screen (along gx = -4.2, gy in [-3.4 .. 2.4])
+    drawLeftChartWall(t);
+
+    // Right wall: XAUUSD Price Board (along gy = -4.2, gx in [-3.2 .. 3.2])
+    drawRightPriceBoard();
+
+    // Office props: Server Rack (back corner) & Sofa (front-left) & Plant
+    drawIsoBox(-3.9, 2.7, 0, 0.9, 1.0, 2.6, "#132922", "#0c1d18", "#10231d", "rgba(16,245,160,0.3)");
+    // Blinking server LEDs
+    for (let led = 0; led < 4; led++) {
+      const lp = iso(-3.0, 3.0 + led * 0.18, 2.0 - led * 0.3);
+      ctx.fillStyle = ((Math.floor(t * 4) + led) % 3 === 0) ? "#10f5a0" : "#22d3ee";
+      ctx.fillRect(lp.x - 4, lp.y, 4, 3);
+    }
+
+    // Dark lounge sofa (right edge)
+    drawIsoBox(2.5, 1.5, 0, 1.1, 2.1, 0.55, "#153229", "#0f241d", "#122c24", "rgba(16,245,160,0.22)");
+    drawIsoBox(3.2, 1.5, 0.55, 0.4, 2.1, 0.65, "#193b30", "#112820", "#143027", "rgba(16,245,160,0.22)");
+  }
+
+  function drawLeftChartWall() {
+    // Wall quad in screen coordinates using 2D skewed projection on left wall
+    const pTL = iso(-4.15, 2.5, 4.5);
+    const pTR = iso(-4.15, -3.3, 4.5);
+    const pBR = iso(-4.15, -3.3, 1.2);
+    const pBL = iso(-4.15, 2.5, 1.2);
+    fillPoly([pTL, pTR, pBR, pBL], "#040c0a", "#10f5a0", 2);
+
+    ctx.save();
+    // Clip to screen area
+    ctx.beginPath();
+    ctx.moveTo(pTL.x, pTL.y);
+    ctx.lineTo(pTR.x, pTR.y);
+    ctx.lineTo(pBR.x, pBR.y);
+    ctx.lineTo(pBL.x, pBL.y);
+    ctx.closePath();
+    ctx.clip();
+
+    // Transform basis along the left wall plane
+    const ux = (pTR.x - pTL.x);
+    const uy = (pTR.y - pTL.y);
+    const vx = (pBL.x - pTL.x);
+    const vy = (pBL.y - pTL.y);
+
+    function wallPt(u, v) {
+      return { x: pTL.x + ux * u + vx * v, y: pTL.y + uy * u + vy * v };
+    }
+
+    // Header text on chart screen
+    const hdr = wallPt(0.06, 0.14);
+    ctx.save();
+    ctx.translate(hdr.x, hdr.y);
+    ctx.rotate(Math.atan2(uy, ux));
+    ctx.fillStyle = "#6ee7b7";
+    ctx.font = "bold 11px Consolas, monospace";
+    ctx.fillText("XAUUSD • M15 & M5 PROJEKTOR", 0, 0);
+    ctx.restore();
+
+    const candles = appState.m15_candles && appState.m15_candles.length > 2
+      ? appState.m15_candles
+      : [
+          { o: 3701, h: 3706, l: 3700, c: 3705 },
+          { o: 3705, h: 3711, l: 3704, c: 3710 },
+          { o: 3710, h: 3715, l: 3709, c: 3714 },
+          { o: 3714, h: 3716, l: 3711, c: 3712.95 },
+        ];
+
+    const zLow = appState.zone?.low ?? 3700.51;
+    const zHigh = appState.zone?.high ?? 3708.34;
+    let minP = Math.min(...candles.map((c) => c.l), zLow) - 1.5;
+    let maxP = Math.max(...candles.map((c) => c.h), zHigh) + 1.5;
+    if (maxP - minP < 1) maxP = minP + 10;
+
+    const toV = (price) => 0.88 - ((price - minP) / (maxP - minP)) * 0.66;
+
+    // Shaded OB/FVG Zone Band
+    const z1 = wallPt(0.05, toV(zHigh));
+    const z2 = wallPt(0.95, toV(zHigh));
+    const z3 = wallPt(0.95, toV(zLow));
+    const z4 = wallPt(0.05, toV(zLow));
+    fillPoly([z1, z2, z3, z4], "rgba(16, 245, 160, 0.18)", "rgba(16, 245, 160, 0.5)", 1);
+
+    // Draw M15 candlesticks
+    const n = candles.length;
+    for (let i = 0; i < n; i++) {
+      const c = candles[i];
+      const u = 0.08 + (i / Math.max(1, n - 1)) * 0.84;
+      const bull = c.c >= c.o;
+      const col = bull ? "#10f5a0" : "#ff4d6d";
+
+      const wTop = wallPt(u, toV(c.h));
+      const wBot = wallPt(u, toV(c.l));
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(wTop.x, wTop.y);
+      ctx.lineTo(wBot.x, wBot.y);
+      ctx.stroke();
+
+      const bTop = toV(Math.max(c.o, c.c));
+      const bBot = toV(Math.min(c.o, c.c));
+      const bodyTop = wallPt(u - 0.011, bTop);
+      const bodyTopR = wallPt(u + 0.011, bTop);
+      const bodyBotR = wallPt(u + 0.011, Math.max(bTop + 0.018, bBot));
+      const bodyBotL = wallPt(u - 0.011, Math.max(bTop + 0.018, bBot));
+      fillPoly([bodyTop, bodyTopR, bodyBotR, bodyBotL], col, null);
+    }
+
+    // Current price line
+    const pV = toV(appState.price ?? 3712.95);
+    const lp1 = wallPt(0.05, pV);
+    const lp2 = wallPt(0.95, pV);
+    ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = "#fde047";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(lp1.x, lp1.y);
+    ctx.lineTo(lp2.x, lp2.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.restore();
+  }
+
+  function drawRightPriceBoard() {
+    const pTL = iso(-3.1, -4.15, 4.55);
+    const pTR = iso(3.3, -4.15, 4.55);
+    const pBR = iso(3.3, -4.15, 1.45);
+    const pBL = iso(-3.1, -4.15, 1.45);
+    fillPoly([pTL, pTR, pBR, pBL], "#040d0b", "#10f5a0", 2);
+
+    const cx = (pTL.x + pTR.x) / 2;
+    const cy = (pTL.y + pBR.y) / 2;
+    const slope = (pTR.y - pTL.y) / (pTR.x - pTL.x);
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    // True isometric wall skew: horizontal follows wall slope, vertical stays upright
+    ctx.transform(1, slope, 0, 1, 0, 0);
+
+    const price = Number(appState.price ?? 3712.95);
+    const prev = Number(appState.prev_price ?? price);
+    const up = price >= prev;
+    const formatted = price.toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#6ee7b7";
+    ctx.font = "bold 12px Consolas, monospace";
+    ctx.fillText("FHFX • XAUUSD (M5/M15)", 0, -32);
+
+    ctx.fillStyle = up ? "#10f5a0" : "#ff4d6d";
+    ctx.font = "900 36px Consolas, monospace";
+    ctx.fillText(formatted, 0, 6);
+
+    const bias = appState.bias_m15 || "BULLISH";
+    const biasCol = bias === "BULLISH" ? "#10f5a0" : "#ff4d6d";
+    ctx.fillStyle = bias === "BULLISH" ? "rgba(16,245,160,0.16)" : "rgba(255,77,109,0.18)";
+    ctx.strokeStyle = biasCol;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(-84, 15, 168, 22, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = biasCol;
+    ctx.font = "bold 12px Consolas, monospace";
+    ctx.fillText(`BIAS M15 ${bias}`, 0, 30);
+
+    ctx.restore();
+  }
+
+  function drawDeskAndMonitor(gx, gy, accentColor, t, blinkOffset = 0) {
+    // Desk surface & legs
+    drawIsoBox(gx - 0.6, gy - 0.45, 0, 1.2, 0.9, 0.75, "#152b24", "#0c1b16", "#10231d", "rgba(16,245,160,0.28)");
+    // Monitor stand & screen
+    drawIsoBox(gx - 0.35, gy - 0.32, 0.75, 0.7, 0.14, 0.55, "#1f3d33", "#0b1914", "#122821", accentColor);
+
+    // Glowing screen face
+    const s0 = iso(gx - 0.3, gy - 0.17, 1.25);
+    const s1 = iso(gx + 0.3, gy - 0.17, 1.25);
+    const s2 = iso(gx + 0.3, gy - 0.17, 0.82);
+    const s3 = iso(gx - 0.3, gy - 0.17, 0.82);
+    const glow = 0.75 + 0.25 * Math.sin(t * 4 + blinkOffset);
+    fillPoly([s0, s1, s2, s3], `rgba(16, 245, 160, ${(0.28 * glow).toFixed(2)})`, accentColor, 1.2);
+  }
+
+  function drawPixelAgent(cfg, t) {
+    const isActive = appState.active_speaker === cfg.id;
+    const walkBob = cfg.wander ? Math.sin(t * 2.2) * 0.25 : 0;
+    const gx = cfg.gx + walkBob;
+    const gy = cfg.gy;
+    const typingBob = Math.sin(t * 9 + cfg.phase) * 0.05;
+    const pos = iso(gx, gy, 0.25);
+
+    // Highlight ring under active agent
+    if (isActive) {
+      ctx.save();
+      ctx.strokeStyle = cfg.color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(pos.x, pos.y + 6, 22, 11, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Shadow
+    ctx.fillStyle = "rgba(0,0,0,0.45)";
+    ctx.beginPath();
+    ctx.ellipse(pos.x, pos.y + 6, 15, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const px = Math.round(pos.x);
+    const py = Math.round(pos.y - typingBob * 24);
+
+    // Pixel torso
+    ctx.fillStyle = cfg.shirt;
+    ctx.fillRect(px - 10, py - 24, 20, 18);
+    // Accent tie/badge
+    ctx.fillStyle = cfg.color;
+    ctx.fillRect(px - 2, py - 22, 4, 10);
+
+    // Animated typing arms
+    const armOffset = Math.round(Math.sin(t * 14 + cfg.phase) * 2.5);
+    ctx.fillStyle = cfg.shirt;
+    ctx.fillRect(px - 14, py - 21 + armOffset, 4, 11);
+    ctx.fillRect(px + 10, py - 21 - armOffset, 4, 11);
+
+    // Pixel head
+    ctx.fillStyle = "#f4cba4";
+    ctx.fillRect(px - 8, py - 40, 16, 15);
+
+    // Hair / Hat / Visor per role
+    ctx.fillStyle = cfg.hair;
+    ctx.fillRect(px - 9, py - 43, 18, 6);
+    if (cfg.id === "ANALIS") {
+      // Cyan cyber glasses
+      ctx.fillStyle = "#22d3ee";
+      ctx.fillRect(px - 7, py - 35, 6, 4);
+      ctx.fillRect(px + 1, py - 35, 6, 4);
+    } else if (cfg.id === "PEMBURU") {
+      // Amber targeting visor
+      ctx.fillStyle = "#fbbf24";
+      ctx.fillRect(px - 7, py - 35, 14, 3);
+    } else if (cfg.id === "SATPAM") {
+      // Security cap brim
+      ctx.fillStyle = "#10f5a0";
+      ctx.fillRect(px - 10, py - 38, 20, 3);
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(px - 5, py - 34, 3, 3);
+      ctx.fillRect(px + 2, py - 34, 3, 3);
+    } else {
+      // BOS: Gold crown/sunglasses
+      ctx.fillStyle = "#c084fc";
+      ctx.fillRect(px - 7, py - 35, 14, 4);
+      ctx.fillStyle = "#fbbf24";
+      ctx.fillRect(px - 5, py - 46, 10, 3);
+    }
+
+    // Nameplate pill below character
+    ctx.save();
+    ctx.font = "bold 10px Consolas, monospace";
+    const labelW = ctx.measureText(cfg.label).width + 12;
+    ctx.fillStyle = "rgba(4, 13, 10, 0.88)";
+    ctx.strokeStyle = isActive ? cfg.color : "rgba(16,245,160,0.3)";
+    ctx.lineWidth = isActive ? 1.5 : 1;
+    ctx.beginPath();
+    ctx.roundRect(px - labelW / 2, py + 11, labelW, 16, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = isActive ? cfg.color : "#a7f3d0";
+    ctx.textAlign = "center";
+    ctx.fillText(cfg.label, px, py + 22);
+    ctx.restore();
+
+    return { x: px, y: py - 48, cfg };
+  }
+
+  function drawSpeechBubble(anchor, text, color) {
+    if (!anchor || !text) return;
+
+    ctx.save();
+    ctx.font = "bold 12px 'Segoe UI', sans-serif";
+
+    // Word wrap up to ~28 chars per line
+    const words = text.split(" ");
+    const lines = [];
+    let curr = "";
+    for (const w of words) {
+      const test = curr ? `${curr} ${w}` : w;
+      if (ctx.measureText(test).width > 210 && curr) {
+        lines.push(curr);
+        curr = w;
+      } else {
+        curr = test;
+      }
+    }
+    if (curr) lines.push(curr);
+
+    const lineH = 16;
+    const padX = 12;
+    const padY = 9;
+    const maxW = Math.max(...lines.map((l) => ctx.measureText(l).width), 90);
+    const boxW = maxW + padX * 2;
+    const boxH = lines.length * lineH + padY * 2 + 12;
+
+    // Clamp horizontally inside virtual canvas
+    let bx = anchor.x - boxW / 2;
+    bx = Math.max(16, Math.min(VW - boxW - 16, bx));
+    let by = anchor.y - boxH - 12;
+    by = Math.max(14, by);
+
+    // Bubble body
+    ctx.fillStyle = "rgba(4, 15, 12, 0.95)";
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, boxW, boxH, 10);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.stroke();
+
+    // Pointer triangle
+    const tipX = Math.max(bx + 14, Math.min(bx + boxW - 14, anchor.x));
+    ctx.fillStyle = "rgba(4, 15, 12, 0.95)";
+    ctx.beginPath();
+    ctx.moveTo(tipX - 7, by + boxH - 1);
+    ctx.lineTo(tipX, by + boxH + 10);
+    ctx.lineTo(tipX + 7, by + boxH - 1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(tipX - 7, by + boxH);
+    ctx.lineTo(tipX, by + boxH + 10);
+    ctx.lineTo(tipX + 7, by + boxH);
+    ctx.stroke();
+
+    // Speaker header
+    ctx.fillStyle = color;
+    ctx.font = "800 10px Consolas, monospace";
+    ctx.fillText(anchor.cfg.name.toUpperCase(), bx + padX, by + padY + 8);
+
+    // Speech lines
+    ctx.fillStyle = "#ecfdf5";
+    ctx.font = "600 12px 'Segoe UI', sans-serif";
+    lines.forEach((line, idx) => {
+      ctx.fillText(line, bx + padX, by + padY + 24 + idx * lineH);
+    });
+
+    ctx.restore();
+  }
+
+  const AGENT_LAYOUT = [
+    { id: "ANALIS", name: "Analis", label: "ANALIS", gx: -1.8, gy: -1.7, deskGx: -1.8, deskGy: -2.4, color: "#22d3ee", shirt: "#0e7490", hair: "#1e293b", phase: 0.4, wander: false },
+    { id: "PEMBURU", name: "Pemburu Zona", label: "PEMBURU", gx: 1.5, gy: -1.6, deskGx: 1.5, deskGy: -2.3, color: "#fbbf24", shirt: "#b45309", hair: "#292524", phase: 1.8, wander: true },
+    { id: "SATPAM", name: "Satpam", label: "SATPAM", gx: -2.0, gy: 1.8, deskGx: -2.0, deskGy: 1.1, color: "#10f5a0", shirt: "#047857", hair: "#0f172a", phase: 3.1, wander: false },
+    { id: "BOS", name: "Bos", label: "BOS", gx: 1.2, gy: 1.9, deskGx: 1.2, deskGy: 1.15, color: "#c084fc", shirt: "#6d28d9", hair: "#1e1b4b", phase: 4.5, wander: false },
+  ];
+
+  function renderFrame(tsMs) {
+    const t = tsMs * 0.001;
+    const cw = canvas.width;
+    const ch = canvas.height;
+    ctx.clearRect(0, 0, cw, ch);
+
+    ctx.save();
+    // Fit virtual 720x720 arena nicely inside canvas
+    const scale = Math.min(cw / VW, ch / VH);
+    const offsetX = (cw - VW * scale) / 2;
+    const offsetY = (ch - VH * scale) / 2;
+    ctx.translate(offsetX, offsetY);
+    ctx.scale(scale, scale);
+
+    drawRoom(t);
+
+    // Painter's order sort by gx + gy
+    const sorted = [...AGENT_LAYOUT].sort((a, b) => (a.gx + a.gy) - (b.gx + b.gy));
+    let activeAnchor = null;
+
+    for (const cfg of sorted) {
+      drawDeskAndMonitor(cfg.deskGx, cfg.deskGy, cfg.color, t, cfg.phase);
+      const anchor = drawPixelAgent(cfg, t);
+      if (cfg.id === appState.active_speaker) {
+        activeAnchor = anchor;
+      }
+    }
+
+    const activeAgentData = appState.agents?.[appState.active_speaker];
+    if (activeAnchor && activeAgentData) {
+      drawSpeechBubble(activeAnchor, activeAgentData.speech, activeAnchor.cfg.color);
+    }
+
+    ctx.restore();
+    requestAnimationFrame(renderFrame);
+  }
+
+  requestAnimationFrame(renderFrame);
+
+  // Initial HTTP state hydrate + WebSocket live stream
+  async function hydrateInitial() {
+    try {
+      const resp = await fetch("/api/state");
+      if (resp.ok) {
+        appState = await resp.json();
+        renderDomHud();
+      }
+    } catch (_) {
+      // Will recover via WebSocket
+    }
+  }
+
+  function connectWebSocket() {
+    const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+    const wsUrl = `${proto}//${window.location.host}/ws`;
+    const ws = new WebSocket(wsUrl);
+
+    ws.onopen = () => {
+      elWsStatus.textContent = "WebSocket Terhubung • Real-time";
+    };
+
+    ws.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        if (data && typeof data === "object") {
+          appState = data;
+          renderDomHud();
+        }
+      } catch (err) {
+        console.error("Gagal parsing data WebSocket:", err);
+      }
+    };
+
+    ws.onclose = () => {
+      elWsStatus.textContent = "Koneksi terputus • Mencoba ulang...";
+      setTimeout(connectWebSocket, 2000);
+    };
+
+    ws.onerror = () => {
+      ws.close();
+    };
+  }
+
+  renderDomHud();
+  hydrateInitial();
+  connectWebSocket();
+})();

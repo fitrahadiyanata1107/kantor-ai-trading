@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.gradle/
+build/
+*.apk
+*.log
+*.zip
+ext_reddy/
+ext_zaser/
+ext_victor/
+AI-Agent-Skills/
+trader-skill/
+claude-trading-skills/
+continual-learning-pipeline/
+.venv/
+venv/
+node_modules/

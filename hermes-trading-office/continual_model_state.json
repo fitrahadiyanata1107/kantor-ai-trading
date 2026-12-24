@@ -1,0 +1,13 @@
+{
+  "samples_seen": 149012,
+  "accuracy_ema": 0.999,
+  "drift_count": 89,
+  "last_updated": "2026-12-23T07:36:17.377683+00:00",
+  "weights": {
+    "score_norm": -0.7435,
+    "bias_align": 7.74139,
+    "sweep_signal": -0.39652,
+    "mss_signal": -0.55849,
+    "bias_term": -1.67952
+  }
+}

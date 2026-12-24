@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FHFX — AI Trading Office (XAUUSD • BTCUSD • USOIL)</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="viewport-bg">
+    <main class="stage-9-16" id="appStage">
+      <!-- HEADER -->
+      <header class="top-header">
+        <div class="brand-block">
+          <div class="brand-title">
+            <span class="brand-dot"></span>
+            <span>FHFX // AI TRADING OFFICE</span>
+          </div>
+          <div class="brand-sub" id="modeBadge">MT5 Live • 3 Tim Analis (M5 &amp; M15)</div>
+        </div>
+
+        <div class="live-pill" aria-label="Status Siaran Langsung">
+          <span class="live-pulse"></span>
+          <span>LIVE</span>
+        </div>
+
+        <div class="clock-block">
+          <div class="clock-time" id="wibClock">--:--:-- WIB</div>
+          <div class="clock-date" id="wibDate">Memuat tanggal...</div>
+        </div>
+      </header>
+
+      <!-- 3-INSTRUMENT TICKER STRIP -->
+      <section class="ticker-strip" id="tickerStrip">
+        <article class="ticker-card t-XAUUSD" data-room="XAUUSD">
+          <div class="tc-top">
+            <span class="tc-name">XAUUSD</span>
+            <span class="tc-bias" id="tbias-XAUUSD">BULL</span>
+          </div>
+          <div class="tc-price" id="tprice-XAUUSD">3,692.50</div>
+          <div class="tc-foot">
+            <span id="tscore-XAUUSD">0/6</span>
+            <span id="tboss-XAUUSD">Standby</span>
+          </div>
+        </article>
+
+        <article class="ticker-card t-BTCUSD" data-room="BTCUSD">
+          <div class="tc-top">
+            <span class="tc-name">BTCUSD</span>
+            <span class="tc-bias" id="tbias-BTCUSD">BULL</span>
+          </div>
+          <div class="tc-price" id="tprice-BTCUSD">46,800.00</div>
+          <div class="tc-foot">
+            <span id="tscore-BTCUSD">0/6</span>
+            <span id="tboss-BTCUSD">Standby</span>
+          </div>
+        </article>
+
+        <article class="ticker-card t-USOIL" data-room="USOIL">
+          <div class="tc-top">
+            <span class="tc-name">USOIL</span>
+            <span class="tc-bias" id="tbias-USOIL">BULL</span>
+          </div>
+          <div class="tc-price" id="tprice-USOIL">77.65</div>
+          <div class="tc-foot">
+            <span id="tscore-USOIL">0/6</span>
+            <span id="tboss-USOIL">Standby</span>
+          </div>
+        </article>
+      </section>
+
+      <!-- SINGLE UNIFIED ISOMETRIC OFFICE WITH ALL 3 TEAMS & AGENT BUBBLE -->
+      <section class="canvas-wrapper">
+        <canvas id="officeCanvas"></canvas>
+        <div class="hud-top-overlay">
+          <span class="hud-pill" id="sessionBadge">Sesi: London</span>
+          <span class="hud-pill accent" id="focusPill">Chart: XAUUSD</span>
+        </div>
+        <div class="hud-bottom-overlay">
+          <span class="hud-chip" id="spreadChip">Spread: --</span>
+          <span class="hud-chip" id="newsChip">News USD: Aman</span>
+          <span class="hud-chip" id="aiChip">AI: Gemini Flash</span>
+        </div>
+      </section>
+
+      <!-- SIMULTANEOUS 3-ASSET PLAN & CHECKLIST (XAUUSD • BTCUSD • USOIL) -->
+      <section class="bottom-panel">
+        <div class="all-rooms-grid" id="allRoomsGrid">
+          <!-- Column 1: XAUUSD -->
+          <div class="pair-col c-XAUUSD" id="col-XAUUSD"></div>
+          <!-- Column 2: BTCUSD -->
+          <div class="pair-col c-BTCUSD" id="col-BTCUSD"></div>
+          <!-- Column 3: USOIL -->
+          <div class="pair-col c-USOIL" id="col-USOIL"></div>
+        </div>
+
+        <footer class="panel-footer">
+          <span id="wsStatusText">WebSocket Live • 3 Tim Aktif</span>
+          <span id="allBossSummary">Semua analisa M5 &amp; M15 tampil bersamaan</span>
+        </footer>
+      </section>
+    </main>
+  </div>
+
+  <script src="/office_canvas.js"></script>
+</body>
+</html>

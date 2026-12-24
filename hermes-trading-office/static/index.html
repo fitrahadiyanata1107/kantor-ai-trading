@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Hermes 3D Trading Office</title>
+  <link rel="stylesheet" href="/static/style.css?v=20261216b" />
+</head>
+<body>
+  <script>
+    if (new URLSearchParams(location.search).get("embed") === "1") {
+      document.body.classList.add("embed-mode");
+    }
+  </script>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="dot-live" id="mt5Dot"></span>
+        <div>
+          <div class="brand-title">HERMES // 5-AGENT 3D TRADING OFFICE</div>
+          <div class="brand-sub" id="accountMeta">MT5 Exness • M5 M15 H1 H4 D1</div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <span class="clock" id="wibClock">--:--:-- WIB</span>
+        <button class="btn-auto" id="btnAutotrade" type="button">AUTO: OFF</button>
+        <button class="btn-analyze" id="btnAnalyze" type="button">Run CIO</button>
+      </div>
+    </header>
+
+    <section class="stage-3d">
+      <div id="scene3d"></div>
+
+      <!-- Projected 3D Readable Speech Bubbles for all 5 Characters -->
+      <div class="label-layer" id="labelLayer">
+        <div class="float-badge role-cio" id="badge-CIO" data-cam="CIO">
+          <div class="fb-head"><span class="sym">CIO MANAGER</span><span class="sig" id="st-CIO">WAIT</span></div>
+          <div class="fb-sub" id="bub-CIO">Mengkoordinasikan 4 divisi...</div>
+        </div>
+        <div class="float-badge role-macro" id="badge-MACRO" data-cam="MACRO">
+          <div class="fb-head"><span class="sym">MACRO ANALYST</span><span class="sig" id="st-MACRO">CLEAR</span></div>
+          <div class="fb-sub" id="bub-MACRO">Memantau kalender ekonomi...</div>
+        </div>
+        <div class="float-badge role-quant" id="badge-QUANT" data-cam="QUANT">
+          <div class="fb-head"><span class="sym">QUANT TECH</span><span class="sig" id="st-QUANT">WAIT</span></div>
+          <div class="fb-sub" id="bub-QUANT">Analisa M5-D1 MT5...</div>
+        </div>
+        <div class="float-badge role-risk" id="badge-RISK" data-cam="RISK">
+          <div class="fb-head"><span class="sym">RISK CRO</span><span class="sig" id="st-RISK">REJECTED</span></div>
+          <div class="fb-sub" id="bub-RISK">Cek Risk 1% &amp; RR 1:2...</div>
+        </div>
+        <div class="float-badge role-exec" id="badge-EXEC" data-cam="EXEC">
+          <div class="fb-head"><span class="sym">EXEC TRADER</span><span class="sig" id="st-EXEC">AUTO OFF</span></div>
+          <div class="fb-sub" id="bub-EXEC">Standby eksekusi MT5...</div>
+        </div>
+      </div>
+
+      <div class="cam-bar">
+        <button class="cam-btn active" data-cam="OVERVIEW">3D Overview</button>
+        <button class="cam-btn" data-cam="CIO">CIO</button>
+        <button class="cam-btn" data-cam="MACRO">Macro</button>
+        <button class="cam-btn" data-cam="QUANT">Quant</button>
+        <button class="cam-btn" data-cam="RISK">Risk CRO</button>
+        <button class="cam-btn" data-cam="EXEC">Exec</button>
+        <button class="cam-btn" data-cam="PORTFOLIO">Portfolio</button>
+        <button class="cam-btn" data-cam="INSTFLOW">Inst Flow</button>
+        <button class="cam-btn" data-cam="BACKTEST">Backtest</button>
+        <button class="cam-btn" data-cam="FNODERIV">F&amp;O</button>
+      </div>
+      <div class="yt-promo-bar">
+        <span>Trade bersama AI Office di Exness:</span>
+        <a href="https://one.exnessonelink.com/a/jeqiqlewfx" target="_blank" rel="noopener">https://one.exnessonelink.com/a/jeqiqlewfx</a>
+      </div>
+    </section>
+
+    <section class="hud-panel">
+      <div class="cards-grid" id="cardsGrid"></div>
+
+      <div class="macro-box" id="macroBox">
+        <div class="briefing-head">
+          <span class="b-tag" id="macroTitle">MACRO ANALYST • Memuat sentimen &amp; jadwal news...</span>
+          <span class="b-time" id="macroPerm">--</span>
+        </div>
+        <p class="b-summary" id="macroBody">Menunggu sinkronisasi kalender ekonomi...</p>
+      </div>
+
+      <div class="briefing-box">
+        <div class="briefing-head">
+          <span class="b-tag" id="briefSource">CIO DECISION &amp; TEAM WORKFLOW</span>
+          <span class="b-time" id="briefTime">--</span>
+        </div>
+        <p class="b-summary" id="briefSummary">Menunggu siklus CIO...</p>
+        <div class="b-risk" id="briefRisk"></div>
+      </div>
+    </section>
+  </div>
+
+  <script src="/static/vendor/three.min.js"></script>
+  <script src="/static/vendor/OrbitControls.js"></script>
+  <script src="/static/app.js?v=20261216b"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "topic": "Kangkung Hidroponik",
+  "script": {
+    "full_dialog": "Jujur nyesel baru tahu Kangkung Hidroponik sekarang... ternyata ngatasin masalah harian yang bikin ribet sebelum pakai Kangkung Hidroponik tuh nggak perlu ribet... sumpah ini praktis, awet, dan langsung kerasa bedanya, mending cobain deh sebelum stoknya habis... cek aja di keranjang kuning ya.",
+    "tts_text": "Jujur nyesel baru tahu Kangkung Hidroponik sekarang... ternyata ngatasin masalah harian yang bikin ribet sebelum pakai Kangkung Hidroponik tuh nggak perlu ribet... sumpah ini praktis, awet, dan langsung kerasa bedanya, mending cobain deh sebelum stoknya habis... cek aja di keranjang kuning ya.",
+    "hook": "Jujur nyesel baru tahu Kangkung Hidroponik sekarang... ternyata ngatasin masalah harian yang bikin ribet",
+    "solusi": "sebelum pakai Kangkung Hidroponik tuh nggak perlu ribet... sumpah ini praktis, awet, dan langsung kerasa bedanya,",
+    "cta": "mending cobain deh sebelum stoknya habis... cek aja di keranjang kuning ya.",
+    "engine": "AI-Content-Studio + EdgeTTS + FFmpeg"
+  },
+  "ltx2_combined_prompt": "Handheld smartphone selfie video of the 24-year-old Indonesian woman talking naturally to the camera while slightly gesturing with her free hand and showing the Kangkung Hidroponik closer to the lens. Subtle natural head nods, expressive eyebrow movements, natural blinking, genuine warm smile. Slight organic handheld camera shake as if holding the phone in one hand. Natural indoor window lighting, authentic amateur TikTok review style, realistic fabric folds and skin movement, 9:16 vertical video. Spoken Indonesian dialogue: \"Jujur nyesel baru tahu Kangkung Hidroponik sekarang... ternyata ngatasin masalah harian yang bikin ribet sebelum pakai Kangkung Hidroponik tuh nggak perlu ribet... sumpah ini praktis, awet, dan langsung kerasa bedanya, mending cobain deh sebelum stoknya habis... cek aja di keranjang kuning ya.\"",
+  "visual_reference_prompt": "Candid front-facing smartphone selfie photo of a 24-year-old Indonesian woman in a casual cozy minimalist bedroom with soft window daylight, holding Kangkung Hidroponik in authentic retail packaging naturally in one hand near chest level. Wearing a relaxed oversized beige cotton t-shirt, light natural makeup, messy casual hair. Shot on iPhone 15 front camera, soft natural window daylight coming from the side, realistic skin texture with visible pores, slight natural imperfections, subtle motion blur, authentic UGC creator vibe, 9:16 vertical aspect ratio. --no studio lighting, plastic skin, airbrushed, overly symmetrical, watermark",
+  "motion_video_prompt": "Handheld smartphone selfie video of the 24-year-old Indonesian woman talking naturally to the camera while slightly gesturing with her free hand and showing the Kangkung Hidroponik closer to the lens. Subtle natural head nods, expressive eyebrow movements, natural blinking, genuine warm smile. Slight organic handheld camera shake as if holding the phone in one hand. Natural indoor window lighting, authentic amateur TikTok review style, realistic fabric folds and skin movement, 9:16 vertical video.",
+  "voice_and_lipsync_settings": {
+    "stability": "35% - 45%",
+    "speed": "1.08x (range 1.05x - 1.10x)",
+    "broll_cutaway_window": "00:05 - 00:10"
+  }
+}

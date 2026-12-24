@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@drawable/widget_bg"
+    android:padding="10dp">
+
+    <!-- Bagian Atas: Balance, Equity, PnL, Open Orders & Rekap -->
+    <TextView
+        android:id="@+id/w_bal_eq"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Bal: -  |  Eq: -"
+        android:textColor="#FFFFFF"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/w_pnl_open"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:text="PnL: -  |  Open: 0"
+        android:textColor="#38BDF8"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/w_recap"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:text="Dibuka: 0 | TP: 0 | BE: 0 | SL: 0"
+        android:textColor="#CBD5E1"
+        android:textSize="11sp" />
+
+    <!-- Bagian Bawah: Signal HUD 3 Kolom (XAUUSD | BTCUSD | USOIL) -->
+    <LinearLayout
+        android:id="@+id/page_signals"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="6dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:id="@+id/w_sig_xau"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:paddingRight="4dp"
+            android:text="XAUUSD (WAIT)"
+            android:textColor="#E2E8F0"
+            android:textSize="10sp" />
+
+        <TextView
+            android:id="@+id/w_sig_btc"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:paddingLeft="4dp"
+            android:paddingRight="4dp"
+            android:text="BTCUSD (WAIT)"
+            android:textColor="#E2E8F0"
+            android:textSize="10sp" />
+
+        <TextView
+            android:id="@+id/w_sig_oil"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:paddingLeft="4dp"
+            android:text="USOIL (WAIT)"
+            android:textColor="#E2E8F0"
+            android:textSize="10sp" />
+    </LinearLayout>
+
+</LinearLayout>
