@@ -1,8 +1,8 @@
 {
   "ok": true,
   "source": "github_cloud",
-  "timestamp_utc": "2026-12-31 12:52:49 UTC",
-  "updated_wib": "2026-12-31 19:52 WIB",
+  "timestamp_utc": "2026-12-31 20:13:51 UTC",
+  "updated_wib": "2027-01-01 03:13 WIB",
   "mt5_connected": false,
   "autotrade_enabled": false,
   "account": {
@@ -24,35 +24,35 @@
     "regime": "RISK_OFF",
     "permission": "SELECTIVE",
     "fng_value": 50,
-    "timestamp_wib": "2026-12-31 19:52 WIB",
+    "timestamp_wib": "2027-01-01 03:13 WIB",
     "summary": "Tekanan saham / lonjakan VIX terdeteksi — sentimen pasar cenderung Risk-Off.",
     "indicators": [
       {
         "key": "DXY",
         "label": "US Dollar Index",
-        "value": 107.06,
-        "change_pct": 0.06,
+        "value": 107.45,
+        "change_pct": 0.42,
         "status": "OK"
       },
       {
         "key": "US10Y",
         "label": "US 10Y Yield",
-        "value": 5.06,
-        "change_pct": -0.16,
+        "value": 5.2,
+        "change_pct": 2.85,
         "status": "OK"
       },
       {
         "key": "VIX",
         "label": "Volatility Index",
-        "value": 17.81,
-        "change_pct": 5.89,
+        "value": 18.15,
+        "change_pct": 7.91,
         "status": "OK"
       },
       {
         "key": "SPX",
         "label": "S&P 500",
-        "value": 7331.44,
-        "change_pct": -0.84,
+        "value": 7256.61,
+        "change_pct": -1.02,
         "status": "OK"
       }
     ],
@@ -69,7 +69,7 @@
         "rr_ratio": "1:1.5"
       },
       "BTCUSD": {
-        "risk_status": "CLOUD_WAIT",
+        "risk_status": "SELL",
         "lot_size": 0.0,
         "rr_ratio": "1:1.5"
       },
@@ -84,7 +84,7 @@
       "tp": 0,
       "be": 0,
       "sl": 0,
-      "date_wib": "2026-12-31"
+      "date_wib": "2027-01-01"
     }
   },
   "journal_count": 0,
@@ -100,14 +100,14 @@
     "tp": 0,
     "be": 0,
     "sl": 0,
-    "date_wib": "2026-12-31"
+    "date_wib": "2027-01-01"
   },
   "agents": {
     "CIO": {
       "role": "CIO",
       "name": "Chief Investment Officer",
-      "status": "STANDBY",
-      "note": "Terkuat: BTCUSD BULLISH (4/6) — tunggu >=5/6"
+      "status": "SIGNAL",
+      "note": "BTCUSD SELL (5/6)"
     },
     "MACRO": {
       "role": "MACRO",
@@ -119,7 +119,7 @@
       "role": "QUANT",
       "name": "Quant Analyst",
       "status": "ACTIVE",
-      "note": "XAUUSD 3/6 | BTCUSD 4/6 | USOIL 2/6"
+      "note": "XAUUSD 3/6 | BTCUSD 5/6 | USOIL 3/6"
     },
     "RISK CRO": {
       "role": "RISK CRO",
@@ -161,15 +161,15 @@
   "instruments": {
     "XAUUSD": {
       "symbol": "XAUUSD",
-      "bid": 3567.0,
-      "ask": 3567.0,
+      "bid": 3590.3,
+      "ask": 3590.3,
       "spread": 0,
       "signal": "WAIT",
       "score": "3/6",
-      "entry": 3567.0,
-      "sl": 3583.91,
-      "tp1": 3541.63,
-      "tp2": 3524.72,
+      "entry": 3590.3,
+      "sl": 3572.53,
+      "tp1": 3616.96,
+      "tp2": 3634.74,
       "tp3": null,
       "risk_status": "CLOUD_WAIT",
       "lot_size": 0.0,
@@ -177,31 +177,31 @@
     },
     "BTCUSD": {
       "symbol": "BTCUSD",
-      "bid": 50914.0,
-      "ask": 50914.0,
+      "bid": 49199.8,
+      "ask": 49199.8,
       "spread": 0,
-      "signal": "WAIT",
-      "score": "4/6",
-      "entry": 50914.0,
-      "sl": 50415.82,
-      "tp1": 51661.26,
-      "tp2": 52159.44,
+      "signal": "SELL",
+      "score": "5/6",
+      "entry": 49199.8,
+      "sl": 49712.98,
+      "tp1": 48430.04,
+      "tp2": 47916.86,
       "tp3": null,
-      "risk_status": "CLOUD_WAIT",
+      "risk_status": "SELL",
       "lot_size": 0.0,
       "rr_ratio": "1:1.5"
     },
     "USOIL": {
       "symbol": "USOIL",
-      "bid": 80.69,
-      "ask": 80.69,
+      "bid": 80.98,
+      "ask": 80.98,
       "spread": 0,
       "signal": "WAIT",
-      "score": "2/6",
-      "entry": 80.69,
-      "sl": 80.09,
-      "tp1": 81.59,
-      "tp2": 82.19,
+      "score": "3/6",
+      "entry": 80.98,
+      "sl": 80.31,
+      "tp1": 81.99,
+      "tp2": 82.67,
       "tp3": null,
       "risk_status": "CLOUD_WAIT",
       "lot_size": 0.0,
