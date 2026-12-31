@@ -1,0 +1,211 @@
+{
+  "ok": true,
+  "source": "github_cloud",
+  "timestamp_utc": "2026-12-31 12:52:22 UTC",
+  "updated_wib": "2026-12-31 19:52 WIB",
+  "mt5_connected": false,
+  "autotrade_enabled": false,
+  "account": {
+    "login": "CLOUD",
+    "server": "GitHub Pages (VPS Offline)",
+    "currency": "USD",
+    "balance": 0.0,
+    "equity": 0.0,
+    "floating_pnl": 0.0,
+    "profit": 0.0,
+    "daily_pnl": 0.0,
+    "margin_free": 0.0,
+    "positions_count": 0
+  },
+  "open_positions": [],
+  "positions": [],
+  "macro": {
+    "sentiment": "BEARISH",
+    "regime": "RISK_OFF",
+    "permission": "SELECTIVE",
+    "fng_value": 50,
+    "timestamp_wib": "2026-12-31 19:52 WIB",
+    "summary": "Tekanan saham / lonjakan VIX terdeteksi — sentimen pasar cenderung Risk-Off.",
+    "indicators": [
+      {
+        "key": "DXY",
+        "label": "US Dollar Index",
+        "value": 107.07,
+        "change_pct": 0.07,
+        "status": "OK"
+      },
+      {
+        "key": "US10Y",
+        "label": "US 10Y Yield",
+        "value": 5.06,
+        "change_pct": -0.16,
+        "status": "OK"
+      },
+      {
+        "key": "VIX",
+        "label": "Volatility Index",
+        "value": 17.81,
+        "change_pct": 5.89,
+        "status": "OK"
+      },
+      {
+        "key": "SPX",
+        "label": "S&P 500",
+        "value": 7331.44,
+        "change_pct": -0.84,
+        "status": "OK"
+      }
+    ],
+    "upcoming_events": [],
+    "events": []
+  },
+  "cio_verdict": "Cloud 24/7 Read-Only",
+  "cio": {
+    "verdict": "Cloud 24/7 Read-Only",
+    "decisions": {
+      "XAUUSD": {
+        "risk_status": "CLOUD_WAIT",
+        "lot_size": 0.0,
+        "rr_ratio": "1:1.5"
+      },
+      "BTCUSD": {
+        "risk_status": "CLOUD_WAIT",
+        "lot_size": 0.0,
+        "rr_ratio": "1:1.5"
+      },
+      "USOIL": {
+        "risk_status": "CLOUD_WAIT",
+        "lot_size": 0.0,
+        "rr_ratio": "1:1.5"
+      }
+    },
+    "daily_recap": {
+      "opened": 0,
+      "tp": 0,
+      "be": 0,
+      "sl": 0,
+      "date_wib": "2026-12-31"
+    }
+  },
+  "journal_count": 0,
+  "recap": {
+    "opened": 0,
+    "hit_tp": 0,
+    "hit_be": 0,
+    "hit_sl": 0,
+    "days": 30
+  },
+  "daily_recap": {
+    "opened": 0,
+    "tp": 0,
+    "be": 0,
+    "sl": 0,
+    "date_wib": "2026-12-31"
+  },
+  "agents": {
+    "CIO": {
+      "role": "CIO",
+      "name": "Chief Investment Officer",
+      "status": "STANDBY",
+      "note": "Terkuat: BTCUSD BULLISH (4/6) — tunggu >=5/6"
+    },
+    "MACRO": {
+      "role": "MACRO",
+      "name": "Macro Analyst",
+      "status": "ACTIVE",
+      "note": "Regime: RISK_OFF"
+    },
+    "QUANT": {
+      "role": "QUANT",
+      "name": "Quant Analyst",
+      "status": "ACTIVE",
+      "note": "XAUUSD 3/6 | BTCUSD 4/6 | USOIL 2/6"
+    },
+    "RISK CRO": {
+      "role": "RISK CRO",
+      "name": "Risk Officer",
+      "status": "CAUTION",
+      "note": "Volatilitas meningkat — selektif"
+    },
+    "EXEC": {
+      "role": "EXEC",
+      "name": "Execution Trader",
+      "status": "READ-ONLY",
+      "note": "Tanpa VPS — eksekusi MT5 nonaktif"
+    },
+    "PORTFOLIO": {
+      "role": "PORTFOLIO",
+      "name": "Portfolio Manager",
+      "status": "STANDBY",
+      "note": "MT5 balance tidak tersedia di cloud"
+    },
+    "INST FLOW": {
+      "role": "INST FLOW",
+      "name": "Institutional Flow",
+      "status": "STANDBY",
+      "note": "Memantau bias H1/D1 publik"
+    },
+    "BACKTEST": {
+      "role": "BACKTEST",
+      "name": "Backtest Engine",
+      "status": "READY",
+      "note": "3/3 pair M15+H1+D1 OK"
+    },
+    "F&O": {
+      "role": "F&O",
+      "name": "Futures & Options",
+      "status": "ACTIVE",
+      "note": "Proxy futures: GC=F & CL=F"
+    }
+  },
+  "instruments": {
+    "XAUUSD": {
+      "symbol": "XAUUSD",
+      "bid": 3567.0,
+      "ask": 3567.0,
+      "spread": 0,
+      "signal": "WAIT",
+      "score": "3/6",
+      "entry": 3567.0,
+      "sl": 3583.91,
+      "tp1": 3541.63,
+      "tp2": 3524.72,
+      "tp3": null,
+      "risk_status": "CLOUD_WAIT",
+      "lot_size": 0.0,
+      "rr_ratio": "1:1.5"
+    },
+    "BTCUSD": {
+      "symbol": "BTCUSD",
+      "bid": 50911.39,
+      "ask": 50911.39,
+      "spread": 0,
+      "signal": "WAIT",
+      "score": "4/6",
+      "entry": 50911.39,
+      "sl": 50412.98,
+      "tp1": 51659.01,
+      "tp2": 52157.42,
+      "tp3": null,
+      "risk_status": "CLOUD_WAIT",
+      "lot_size": 0.0,
+      "rr_ratio": "1:1.5"
+    },
+    "USOIL": {
+      "symbol": "USOIL",
+      "bid": 80.69,
+      "ask": 80.69,
+      "spread": 0,
+      "signal": "WAIT",
+      "score": "2/6",
+      "entry": 80.69,
+      "sl": 80.09,
+      "tp1": 81.59,
+      "tp2": 82.19,
+      "tp3": null,
+      "risk_status": "CLOUD_WAIT",
+      "lot_size": 0.0,
+      "rr_ratio": "1:1.5"
+    }
+  }
+}

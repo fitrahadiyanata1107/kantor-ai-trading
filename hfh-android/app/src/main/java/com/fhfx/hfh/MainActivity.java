@@ -77,12 +77,24 @@ public class MainActivity extends Activity {
     private static final String[] SYMS = {"XAUUSD", "BTCUSD", "USOIL"};
 
     private boolean webErrorShown = false;
+    private String activeSource = HfhSyncService.SOURCE_VPS;
+    private String currentWebUrl = "";
+
+    private void loadWebUrlIfChanged(String targetUrl) {
+        if (web3d == null || targetUrl == null) return;
+        if (!targetUrl.equals(currentWebUrl) || webErrorShown) {
+            webErrorShown = false;
+            currentWebUrl = targetUrl;
+            web3d.loadUrl(targetUrl);
+        }
+    }
 
     private final BroadcastReceiver stateReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
             String err = intent.getStringExtra(HfhSyncService.EXTRA_ERROR);
             String json = intent.getStringExtra(HfhSyncService.EXTRA_JSON);
+            String src = intent.getStringExtra(HfhSyncService.EXTRA_SOURCE);
             if (err != null) {
                 pillMt5.setText("RECONNECT");
                 stylePill(pillMt5, "#3B1D1D", "#EF4444", "#FCA5A5");
@@ -93,10 +105,12 @@ public class MainActivity extends Activity {
                     txtMeta.setText("Server error: " + hint);
                 }
             } else if (json != null) {
+                activeSource = src != null ? src : HfhSyncService.SOURCE_VPS;
                 renderJson(json);
-                if (webErrorShown && web3d != null) {
-                    webErrorShown = false;
-                    web3d.loadUrl(getServerUrl() + "/?embed=1");
+                if (HfhSyncService.SOURCE_CLOUD.equals(activeSource)) {
+                    loadWebUrlIfChanged(HfhSyncService.CLOUD_FALLBACK_URL + "/?embed=1");
+                } else {
+                    loadWebUrlIfChanged(getServerUrl() + "/?embed=1");
                 }
             }
         }
@@ -580,6 +594,10 @@ public class MainActivity extends Activity {
     }
 
     private void sendTradeAction(String action) {
+        if (HfhSyncService.SOURCE_CLOUD.equals(activeSource)) {
+            Toast.makeText(this, "VPS MT5 offline — mode Cloud Read-Only.", Toast.LENGTH_SHORT).show();
+            return;
+        }
         double lot = 0.01;
         try {
             lot = Double.parseDouble(edtLot.getText().toString().trim());
@@ -648,6 +666,10 @@ public class MainActivity extends Activity {
     }
 
     private void toggleAutotrade(boolean enabled) {
+        if (HfhSyncService.SOURCE_CLOUD.equals(activeSource)) {
+            Toast.makeText(this, "VPS MT5 offline — AUTO TRADE tidak tersedia di mode Cloud.", Toast.LENGTH_SHORT).show();
+            return;
+        }
         new Thread(() -> {
             try {
                 RequestBody body = RequestBody.create("{\"enabled\":" + enabled + "}", JSON_TYPE);
@@ -705,8 +727,14 @@ public class MainActivity extends Activity {
             boolean mt5Ok = root.optBoolean("mt5_connected", false);
             autotradeOn = root.optBoolean("autotrade_enabled", false);
 
-            pillMt5.setText(mt5Ok ? "MT5 LIVE" : "MT5 OFF");
-            stylePill(pillMt5, mt5Ok ? "#0B291E" : "#3B1D1D", mt5Ok ? EMERALD : RED, mt5Ok ? EMERALD_BRIGHT : "#FCA5A5");
+            boolean isCloud = HfhSyncService.SOURCE_CLOUD.equals(activeSource) || "github_cloud".equals(root.optString("source", ""));
+            if (isCloud) {
+                pillMt5.setText("CLOUD 24/7");
+                stylePill(pillMt5, "#0C223D", "#38BDF8", "#BAE6FD");
+            } else {
+                pillMt5.setText(mt5Ok ? "MT5 LIVE" : "MT5 OFF");
+                stylePill(pillMt5, mt5Ok ? "#0B291E" : "#3B1D1D", mt5Ok ? EMERALD : RED, mt5Ok ? EMERALD_BRIGHT : "#FCA5A5");
+            }
 
             pillAuto.setText(autotradeOn ? "AUTO ON" : "AUTO OFF");
             stylePill(pillAuto, autotradeOn ? "#0B291E" : "#3B1518", autotradeOn ? EMERALD : RED, autotradeOn ? EMERALD_BRIGHT : "#FCA5A5");

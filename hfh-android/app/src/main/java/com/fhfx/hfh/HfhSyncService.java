@@ -25,9 +25,13 @@ public class HfhSyncService extends Service {
     public static final String ACTION_STATE_UPDATE = "com.fhfx.hfh.STATE_UPDATE";
     public static final String EXTRA_JSON = "json";
     public static final String EXTRA_ERROR = "error";
+    public static final String EXTRA_SOURCE = "source";
+    public static final String SOURCE_VPS = "vps";
+    public static final String SOURCE_CLOUD = "cloud";
     public static final String PREFS_NAME = "hfh_prefs";
     public static final String KEY_SERVER_URL = "server_url";
     public static final String DEFAULT_SERVER_URL = "https://assembled-employers-lending-scott.trycloudflare.com";
+    public static final String CLOUD_FALLBACK_URL = "https://fitrahadiyanata1107.github.io/kantor-ai-trading";
 
     private static final String CHANNEL_ID = "hfh_sync_channel";
     private static final int NOTIF_ID = 1001;
@@ -58,47 +62,63 @@ public class HfhSyncService extends Service {
         running = true;
         worker = new Thread(() -> {
             while (running) {
-                try {
-                    SharedPreferences prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-                    String savedUrl = prefs.getString(KEY_SERVER_URL, DEFAULT_SERVER_URL);
-                    if (savedUrl.contains("192.168.22.189")) {
-                        savedUrl = DEFAULT_SERVER_URL;
-                        prefs.edit().putString(KEY_SERVER_URL, savedUrl).apply();
+                long sleepMs = 2000L;
+                SharedPreferences prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+                String savedUrl = prefs.getString(KEY_SERVER_URL, DEFAULT_SERVER_URL);
+                if (savedUrl.contains("192.168.22.189")) {
+                    savedUrl = DEFAULT_SERVER_URL;
+                    prefs.edit().putString(KEY_SERVER_URL, savedUrl).apply();
+                }
+                String baseUrl = savedUrl.replaceAll("/+$", "");
+
+                String vpsBody = fetchBody(baseUrl + "/api/mobile/state");
+                if (vpsBody != null) {
+                    broadcastState(vpsBody, SOURCE_VPS);
+                    sleepMs = 2000L;
+                } else {
+                    String cloudBody = fetchBody(CLOUD_FALLBACK_URL + "/data/mobile_state.json?t=" + System.currentTimeMillis());
+                    if (cloudBody != null) {
+                        broadcastState(cloudBody, SOURCE_CLOUD);
+                        sleepMs = 10000L;
+                    } else {
+                        broadcastError("VPS & GitHub Cloud tidak terjangkau");
+                        sleepMs = 5000L;
                     }
-                    String baseUrl = savedUrl.replaceAll("/+$", "");
-                    Request req = new Request.Builder().url(baseUrl + "/api/mobile/state").get().build();
-                    try (Response resp = client.newCall(req).execute()) {
-                        if (resp.isSuccessful() && resp.body() != null) {
-                            String body = resp.body().string();
-                            JSONObject json = new JSONObject(body);
-                            JSONObject acc = json.optJSONObject("account");
-                            boolean autoOn = json.optBoolean("autotrade_enabled", false);
-                            String title = "HFH 24/7 • AUTO " + (autoOn ? "ON" : "OFF");
-                            String text = acc != null
-                                    ? "Bal: " + acc.optDouble("balance", 0) + " " + acc.optString("currency", "")
-                                      + " | Eq: " + acc.optDouble("equity", 0)
-                                      + " | PnL: " + acc.optDouble("floating_pnl", 0)
-                                    : "MT5 Terhubung";
-                            Intent bc = new Intent(ACTION_STATE_UPDATE);
-                            bc.setPackage(getPackageName());
-                            bc.putExtra(EXTRA_JSON, body);
-                            HfhWidgetProvider.updateAllWidgets(this, body);
-                            sendBroadcast(bc);
-                        } else {
-                            broadcastError("HTTP " + resp.code());
-                        }
-                    }
-                } catch (Exception e) {
-                    broadcastError(e.getMessage() != null ? e.getMessage() : "Connection error");
                 }
                 try {
-                    Thread.sleep(2000);
+                    Thread.sleep(sleepMs);
                 } catch (InterruptedException ignored) {
                     break;
                 }
             }
         });
         worker.start();
+    }
+
+    private String fetchBody(String url) {
+        try {
+            Request req = new Request.Builder().url(url).get().build();
+            try (Response resp = client.newCall(req).execute()) {
+                if (resp.isSuccessful() && resp.body() != null) {
+                    String body = resp.body().string();
+                    if (body.trim().startsWith("{")) {
+                        new JSONObject(body);
+                        return body;
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
+    }
+
+    private void broadcastState(String body, String source) {
+        Intent bc = new Intent(ACTION_STATE_UPDATE);
+        bc.setPackage(getPackageName());
+        bc.putExtra(EXTRA_JSON, body);
+        bc.putExtra(EXTRA_SOURCE, source);
+        HfhWidgetProvider.updateAllWidgets(this, body);
+        sendBroadcast(bc);
     }
 
     private void broadcastError(String msg) {

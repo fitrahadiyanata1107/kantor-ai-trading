@@ -201,7 +201,7 @@
       "signal": "BUY",
       "score": 5,
       "max_score": 6,
-      "bull_score": 5,
+      "bull_score": 4,
       "bear_score": 2,
       "bias": "BULLISH",
       "timeframes": {
@@ -260,7 +260,7 @@
         },
         {
           "name": "M15 Alignment (BULLISH)",
-          "passed": true,
+          "passed": false,
           "side": "BUY"
         },
         {

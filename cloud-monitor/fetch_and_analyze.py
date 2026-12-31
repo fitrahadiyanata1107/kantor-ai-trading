@@ -24,6 +24,7 @@ from typing import Any
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT_DIR / "docs" / "data"
 STATE_PATH = DATA_DIR / "market_state.json"
+MOBILE_STATE_PATH = DATA_DIR / "mobile_state.json"
 HISTORY_PATH = DATA_DIR / "history.json"
 
 WIB = timezone(timedelta(hours=7))
@@ -438,6 +439,88 @@ def build_agents_status(symbols: list[dict[str, Any]], macro: dict[str, Any]) ->
     ]
 
 
+def build_mobile_state(state: dict[str, Any]) -> dict[str, Any]:
+    """Emit compact payload matching office_server.py /api/mobile/state for HFH Android failover."""
+    macro = state.get("macro") or {}
+    regime = macro.get("regime", "NEUTRAL")
+    sentiment = "BULLISH" if regime == "RISK_ON" else ("BEARISH" if regime == "RISK_OFF" else "NEUTRAL")
+    permission = "SELECTIVE" if regime == "RISK_OFF" else "CLEAR TO TRADE"
+
+    instruments: dict[str, Any] = {}
+    decisions: dict[str, Any] = {}
+    for s in state.get("symbols") or []:
+        key = s["symbol"]
+        plan = s.get("plan") or {}
+        price = s.get("price")
+        instruments[key] = {
+            "symbol": key,
+            "bid": price,
+            "ask": price,
+            "spread": 0,
+            "signal": s.get("signal", "WAIT"),
+            "score": f"{s.get('score', 0)}/{s.get('max_score', 6)}",
+            "entry": plan.get("entry"),
+            "sl": plan.get("sl"),
+            "tp1": plan.get("tp1"),
+            "tp2": plan.get("tp2"),
+            "tp3": None,
+            "risk_status": "CLOUD_WAIT" if s.get("signal") == "WAIT" else s.get("signal"),
+            "lot_size": 0.0,
+            "rr_ratio": "1:1.5" if plan else "-",
+        }
+        decisions[key] = {
+            "risk_status": instruments[key]["risk_status"],
+            "lot_size": 0.0,
+            "rr_ratio": instruments[key]["rr_ratio"],
+        }
+
+    daily_recap = {"opened": 0, "tp": 0, "be": 0, "sl": 0, "date_wib": state.get("updated_wib", "")[:10]}
+    return {
+        "ok": True,
+        "source": "github_cloud",
+        "timestamp_utc": state.get("updated_utc"),
+        "updated_wib": state.get("updated_wib"),
+        "mt5_connected": False,
+        "autotrade_enabled": False,
+        "account": {
+            "login": "CLOUD",
+            "server": "GitHub Pages (VPS Offline)",
+            "currency": "USD",
+            "balance": 0.0,
+            "equity": 0.0,
+            "floating_pnl": 0.0,
+            "profit": 0.0,
+            "daily_pnl": 0.0,
+            "margin_free": 0.0,
+            "positions_count": 0,
+        },
+        "open_positions": [],
+        "positions": [],
+        "macro": {
+            "sentiment": sentiment,
+            "regime": regime,
+            "permission": permission,
+            "fng_value": 50,
+            "timestamp_wib": state.get("updated_wib", ""),
+            "summary": macro.get("summary", ""),
+            "indicators": macro.get("indicators", []),
+            "upcoming_events": [],
+            "events": [],
+        },
+        "cio_verdict": "Cloud 24/7 Read-Only",
+        "cio": {
+            "verdict": "Cloud 24/7 Read-Only",
+            "decisions": decisions,
+            "daily_recap": daily_recap,
+        },
+        "journal_count": 0,
+        "recap": {"opened": 0, "hit_tp": 0, "hit_be": 0, "hit_sl": 0, "days": 30},
+        "daily_recap": daily_recap,
+        "agents": {a["role"]: a for a in (state.get("agents") or [])},
+        "instruments": instruments,
+    }
+
+
 def main() -> int:
     now_utc = datetime.now(timezone.utc)
     now_wib = now_utc.astimezone(WIB)
@@ -462,6 +545,7 @@ def main() -> int:
 
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     STATE_PATH.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
+    MOBILE_STATE_PATH.write_text(json.dumps(build_mobile_state(state), ensure_ascii=False, indent=2), encoding="utf-8")
 
     history = load_history()
     entry = {
