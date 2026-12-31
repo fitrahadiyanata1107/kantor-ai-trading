@@ -1,7 +1,7 @@
 {
   "ok": true,
   "source": "github_cloud",
-  "timestamp_utc": "2026-12-31 12:52:22 UTC",
+  "timestamp_utc": "2026-12-31 12:52:49 UTC",
   "updated_wib": "2026-12-31 19:52 WIB",
   "mt5_connected": false,
   "autotrade_enabled": false,
@@ -30,8 +30,8 @@
       {
         "key": "DXY",
         "label": "US Dollar Index",
-        "value": 107.07,
-        "change_pct": 0.07,
+        "value": 107.06,
+        "change_pct": 0.06,
         "status": "OK"
       },
       {
@@ -177,15 +177,15 @@
     },
     "BTCUSD": {
       "symbol": "BTCUSD",
-      "bid": 50911.39,
-      "ask": 50911.39,
+      "bid": 50914.0,
+      "ask": 50914.0,
       "spread": 0,
       "signal": "WAIT",
       "score": "4/6",
-      "entry": 50911.39,
-      "sl": 50412.98,
-      "tp1": 51659.01,
-      "tp2": 52157.42,
+      "entry": 50914.0,
+      "sl": 50415.82,
+      "tp1": 51661.26,
+      "tp2": 52159.44,
       "tp3": null,
       "risk_status": "CLOUD_WAIT",
       "lot_size": 0.0,

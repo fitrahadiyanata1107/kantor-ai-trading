@@ -1,9 +1,9 @@
 {
   "mode": "GITHUB_CLOUD_MONITOR",
   "execution_enabled": false,
-  "updated_utc": "2026-12-31 12:41:47 UTC",
-  "updated_wib": "2026-12-31 19:41 WIB",
-  "timestamp": 1798720907,
+  "updated_utc": "2026-12-31 12:52:49 UTC",
+  "updated_wib": "2026-12-31 19:52 WIB",
+  "timestamp": 1798721569,
   "data_source": "Yahoo Finance public chart API (futures proxy for XAUUSD/USOIL)",
   "health": "OK",
   "macro": {
@@ -13,7 +13,7 @@
       {
         "key": "DXY",
         "label": "US Dollar Index",
-        "value": 107.07,
+        "value": 107.06,
         "change_pct": 0.06,
         "status": "OK"
       },
@@ -27,8 +27,8 @@
       {
         "key": "VIX",
         "label": "Volatility Index",
-        "value": 17.95,
-        "change_pct": 6.72,
+        "value": 17.81,
+        "change_pct": 5.89,
         "status": "OK"
       },
       {
@@ -44,8 +44,8 @@
     {
       "role": "CIO",
       "name": "Chief Investment Officer",
-      "status": "SIGNAL",
-      "note": "BTCUSD BUY (5/6)"
+      "status": "STANDBY",
+      "note": "Terkuat: BTCUSD BULLISH (4/6) — tunggu >=5/6"
     },
     {
       "role": "MACRO",
@@ -57,7 +57,7 @@
       "role": "QUANT",
       "name": "Quant Analyst",
       "status": "ACTIVE",
-      "note": "XAUUSD 3/6 | BTCUSD 5/6 | USOIL 2/6"
+      "note": "XAUUSD 3/6 | BTCUSD 4/6 | USOIL 2/6"
     },
     {
       "role": "RISK CRO",
@@ -196,10 +196,10 @@
       "source_ticker": "BTC-USD",
       "label": "Bitcoin / USD",
       "status": "OK",
-      "price": 50947.77,
-      "change_pct": 2.02,
-      "signal": "BUY",
-      "score": 5,
+      "price": 50914.0,
+      "change_pct": 1.95,
+      "signal": "WAIT",
+      "score": 4,
       "max_score": 6,
       "bull_score": 4,
       "bear_score": 2,
@@ -207,36 +207,36 @@
       "timeframes": {
         "M15": {
           "ready": true,
-          "bias": "BULLISH",
-          "close": 50947.77,
-          "ema20": 50936.38,
-          "ema50": 50707.62,
-          "ema200": 49577.05,
-          "rsi14": 51.1,
-          "atr14": 170.7,
-          "swing_high": 51243.86,
+          "bias": "NEUTRAL",
+          "close": 50914.0,
+          "ema20": 50935.3,
+          "ema50": 50716.27,
+          "ema200": 49590.51,
+          "rsi14": 49.9,
+          "atr14": 163.4,
+          "swing_high": 51187.23,
           "swing_low": 50621.01
         },
         "H1": {
           "ready": true,
           "bias": "BULLISH",
-          "close": 50947.77,
-          "ema20": 50432.6,
-          "ema50": 49638.35,
-          "ema200": 48683.88,
-          "rsi14": 64.8,
-          "atr14": 398.99,
+          "close": 50914.0,
+          "ema20": 50427.7,
+          "ema50": 49636.3,
+          "ema200": 48683.35,
+          "rsi14": 64.2,
+          "atr14": 398.54,
           "swing_high": 51641.15,
           "swing_low": 48130.95
         },
         "D1": {
           "ready": true,
           "bias": "NEUTRAL",
-          "close": 50947.77,
-          "ema20": 49011.08,
-          "ema50": 54344.78,
-          "ema200": 64091.78,
-          "rsi14": 53.2,
+          "close": 50914.0,
+          "ema20": 49007.86,
+          "ema50": 54343.45,
+          "ema200": 64091.42,
+          "rsi14": 53.1,
           "atr14": 2402.84,
           "swing_high": 51566.57,
           "swing_low": 42477.93
@@ -276,23 +276,14 @@
       ],
       "plan": {
         "side": "BUY",
-        "entry": 50947.77,
-        "sl": 50449.03,
-        "tp1": 51695.88,
-        "tp2": 52194.61,
+        "entry": 50914.0,
+        "sl": 50415.82,
+        "tp1": 51661.26,
+        "tp2": 52159.44,
         "rr_tp1": 1.5,
         "rr_tp2": 2.5
       },
       "candles": [
-        {
-          "t": 1798668000,
-          "o": 48815.82,
-          "h": 49827.39,
-          "l": 48750.91,
-          "c": 49698.88,
-          "e20": 48628.16,
-          "e50": 48572.41
-        },
         {
           "t": 1798668900,
           "o": 49753.7,
@@ -811,18 +802,27 @@
           "o": 50832.79,
           "h": 51013.26,
           "l": 50823.13,
-          "c": 50937.46,
-          "e20": 50935.18,
-          "e50": 50697.82
+          "c": 50983.86,
+          "e20": 50939.59,
+          "e50": 50699.64
         },
         {
-          "t": 1798720901,
-          "o": 50947.77,
-          "h": 50947.77,
-          "l": 50947.77,
-          "c": 50947.77,
-          "e20": 50936.38,
-          "e50": 50707.62
+          "t": 1798721100,
+          "o": 50986.02,
+          "h": 50987.14,
+          "l": 50907.4,
+          "c": 50918.01,
+          "e20": 50937.54,
+          "e50": 50708.2
+        },
+        {
+          "t": 1798721565,
+          "o": 50914.0,
+          "h": 50914.0,
+          "l": 50914.0,
+          "c": 50914.0,
+          "e20": 50935.3,
+          "e50": 50716.27
         }
       ]
     },
