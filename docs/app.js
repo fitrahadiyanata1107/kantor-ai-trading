@@ -1,70 +1,82 @@
 (function () {
-  let currentState = null;
+  let state = null;
   let selectedSymbol = "XAUUSD";
+  let activeTab = "chart";
+  let toastTimer = null;
 
   const el = (id) => document.getElementById(id);
 
-  function signalClass(sig) {
-    if (sig === "BUY") return "pill-buy";
-    if (sig === "SELL") return "pill-sell";
-    return "pill-wait";
+  function showToast(msg) {
+    const t = el("toast");
+    t.textContent = msg;
+    t.classList.remove("hidden");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.add("hidden"), 3000);
   }
 
-  function formatNum(val, digits = 2) {
-    if (val === null || val === undefined || Number.isNaN(Number(val))) return "-";
+  function badgeClass(sig) {
+    if (sig === "BUY") return "badge-buy";
+    if (sig === "SELL") return "badge-sell";
+    return "badge-wait";
+  }
+
+  function fmt(val, digits = 2) {
+    if (val === null || val === undefined || Number.isNaN(Number(val))) return "--";
     return Number(val).toLocaleString("en-US", {
       minimumFractionDigits: digits,
       maximumFractionDigits: digits,
     });
   }
 
-  function renderCards(symbols) {
-    const root = el("symbolCards");
-    root.innerHTML = "";
-    symbols.forEach((s) => {
-      const card = document.createElement("div");
-      card.className = "card" + (s.symbol === selectedSymbol ? " active" : "");
-      const chg = Number(s.change_pct || 0);
-      const chgCls = chg >= 0 ? "pos" : "neg";
-      const chgText = `${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%`;
+  function selectSymbol(sym) {
+    selectedSymbol = sym;
+    document.querySelectorAll(".pair-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.sym === sym);
+    });
+    if (state && Array.isArray(state.symbols)) {
+      renderTickers(state.symbols);
+      const found = state.symbols.find((s) => s.symbol === sym) || state.symbols[0];
+      if (found) renderSelected(found);
+    }
+  }
 
+  function renderTickers(symbols) {
+    const row = el("tickerRow");
+    row.innerHTML = "";
+    symbols.forEach((s, idx) => {
+      const card = document.createElement("div");
+      card.className = "ticker-card" + (idx === 1 ? " ticker-mid" : "") + (s.symbol === selectedSymbol ? " selected" : "");
+      const chg = Number(s.change_pct || 0);
+      const chgText = `${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%`;
       card.innerHTML = `
-        <div class="card-top">
-          <span class="symbol-name">${s.symbol}</span>
-          <span class="pill ${signalClass(s.signal)}">${s.signal}</span>
+        <div class="ticker-top">
+          <span class="sym">${s.symbol}</span>
+          <span class="badge ${badgeClass(s.signal)}">${s.signal}</span>
         </div>
-        <div class="card-price">${s.status === "OK" ? formatNum(s.price, 2) : "ERR"}</div>
-        <div class="card-chg ${chgCls}">${chgText} vs prev close</div>
-        <div class="card-foot">
-          <span>${s.score}/${s.max_score} • ${s.bias}</span>
-          <span>${s.source_ticker}</span>
-        </div>
+        <div class="ticker-price mono">${s.status === "OK" ? fmt(s.price, 2) : "--"}</div>
+        <div class="ticker-foot">${s.score}/${s.max_score} • ${s.bias} (${chgText})</div>
       `;
-      card.addEventListener("click", () => {
-        selectedSymbol = s.symbol;
-        renderCards(symbols);
-        renderDetail(s);
-      });
-      root.appendChild(card);
+      card.addEventListener("click", () => selectSymbol(s.symbol));
+      row.appendChild(card);
     });
   }
 
-  function renderDetail(s) {
-    el("chartTitle").textContent = `${s.symbol} — M15 Chart (${s.source_ticker})`;
-    el("chartMeta").textContent = `${s.label} • EMA 20 (hijau) • EMA 50 (kuning) • SL/TP level`;
-    el("detailScore").textContent = `${s.score}/${s.max_score} ${s.signal}`;
-    el("detailScore").className = `pill ${signalClass(s.signal)}`;
+  function renderSelected(s) {
+    el("viewportMeta").textContent = `${s.symbol} • ${s.source_ticker}`;
+    el("confTitle").textContent = `CONFLUENCE ${s.symbol} (6/6)`;
+    el("confBadge").textContent = `${s.score}/${s.max_score} ${s.signal}`;
+    el("confBadge").className = `badge ${badgeClass(s.signal)}`;
 
-    const pills = el("planPills");
+    const planBar = el("hudPlanBar");
     if (s.plan) {
-      pills.innerHTML = `
-        <span class="plan-chip">SIDE: <strong>${s.plan.side}</strong></span>
-        <span class="plan-chip">SL: <strong class="neg">${formatNum(s.plan.sl)}</strong></span>
-        <span class="plan-chip">TP1: <strong class="pos">${formatNum(s.plan.tp1)}</strong></span>
-        <span class="plan-chip">TP2: <strong class="pos">${formatNum(s.plan.tp2)}</strong></span>
+      planBar.innerHTML = `
+        <span>SIDE: <strong>${s.plan.side}</strong></span>
+        <span>SL: <strong class="neg">${fmt(s.plan.sl)}</strong></span>
+        <span>TP1: <strong class="pos">${fmt(s.plan.tp1)}</strong></span>
+        <span>TP2: <strong class="pos">${fmt(s.plan.tp2)}</strong></span>
       `;
     } else {
-      pills.innerHTML = "";
+      planBar.innerHTML = `<span>SIDE: <strong>--</strong></span>`;
     }
 
     const fl = el("factorList");
@@ -81,17 +93,17 @@
 
     const tfGrid = el("tfGrid");
     tfGrid.innerHTML = "";
-    ["M15", "H1", "D1"].forEach((tfKey) => {
-      const tf = (s.timeframes || {})[tfKey];
+    ["M15", "H1", "D1"].forEach((k) => {
+      const tf = (s.timeframes || {})[k];
       if (!tf) return;
+      const cls = tf.bias === "BULLISH" ? "pos" : tf.bias === "BEARISH" ? "neg" : "muted";
       const box = document.createElement("div");
       box.className = "tf-box";
-      const biasCls = tf.bias === "BULLISH" ? "pos" : tf.bias === "BEARISH" ? "neg" : "muted";
       box.innerHTML = `
-        <div class="tf-label">${tfKey}</div>
-        <div class="${biasCls}"><strong>${tf.bias}</strong></div>
-        <div>RSI: ${tf.rsi14 ?? "-"}</div>
-        <div>ATR: ${tf.atr14 ?? "-"}</div>
+        <div class="muted">${k}</div>
+        <div class="${cls}"><strong>${tf.bias}</strong></div>
+        <div>RSI ${tf.rsi14 ?? "-"}</div>
+        <div>ATR ${tf.atr14 ?? "-"}</div>
       `;
       tfGrid.appendChild(box);
     });
@@ -108,16 +120,16 @@
 
     const candles = s.candles || [];
     if (candles.length < 2) {
-      ctx.fillStyle = "#7ea394";
+      ctx.fillStyle = "#94a3b8";
       ctx.font = "14px monospace";
-      ctx.fillText("Data candle belum tersedia.", 24, 48);
+      ctx.fillText("Data candle belum tersedia.", 20, 46);
       return;
     }
 
-    const padL = 12;
-    const padR = 74;
-    const padT = 18;
-    const padB = 22;
+    const padL = 10;
+    const padR = 72;
+    const padT = 16;
+    const padB = 20;
     const plotW = W - padL - padR;
     const plotH = H - padT - padB;
 
@@ -128,13 +140,13 @@
       maxP = Math.max(maxP, c.h, c.e20, c.e50);
     });
     if (s.plan) {
-      // Keep chart readable: include SL/TP1 only if reasonably close to current candles
       const span = Math.max(maxP - minP, 1e-6);
-      if (Math.abs(s.plan.sl - candles[candles.length - 1].c) <= span * 1.4) {
+      const lastC = candles[candles.length - 1].c;
+      if (Math.abs(s.plan.sl - lastC) <= span * 1.4) {
         minP = Math.min(minP, s.plan.sl);
         maxP = Math.max(maxP, s.plan.sl);
       }
-      if (Math.abs(s.plan.tp1 - candles[candles.length - 1].c) <= span * 1.4) {
+      if (Math.abs(s.plan.tp1 - lastC) <= span * 1.4) {
         minP = Math.min(minP, s.plan.tp1);
         maxP = Math.max(maxP, s.plan.tp1);
       }
@@ -146,10 +158,9 @@
     const yOf = (p) => padT + ((maxP - p) / (maxP - minP)) * plotH;
     const stepX = plotW / candles.length;
 
-    // Grid
-    ctx.strokeStyle = "rgba(39, 176, 122, 0.12)";
+    ctx.strokeStyle = "rgba(16, 185, 129, 0.12)";
     ctx.lineWidth = 1;
-    ctx.fillStyle = "#7ea394";
+    ctx.fillStyle = "#64748b";
     ctx.font = "11px monospace";
     for (let i = 0; i <= 4; i++) {
       const y = padT + (plotH * i) / 4;
@@ -158,10 +169,9 @@
       ctx.moveTo(padL, y);
       ctx.lineTo(W - padR, y);
       ctx.stroke();
-      ctx.fillText(formatNum(p, 2), W - padR + 6, y + 4);
+      ctx.fillText(fmt(p, 2), W - padR + 5, y + 4);
     }
 
-    // Horizontal plan lines
     if (s.plan) {
       const drawLevel = (price, color, label) => {
         if (price < minP || price > maxP) return;
@@ -174,36 +184,31 @@
         ctx.lineTo(W - padR, y);
         ctx.stroke();
         ctx.fillStyle = color;
-        ctx.fillText(`${label}`, padL + 4, y - 4);
+        ctx.fillText(label, padL + 4, y - 4);
         ctx.restore();
       };
-      drawLevel(s.plan.sl, "#f87171", `SL ${formatNum(s.plan.sl)}`);
-      drawLevel(s.plan.tp1, "#4ade80", `TP1 ${formatNum(s.plan.tp1)}`);
+      drawLevel(s.plan.sl, "#f87171", `SL ${fmt(s.plan.sl)}`);
+      drawLevel(s.plan.tp1, "#4ade80", `TP1 ${fmt(s.plan.tp1)}`);
     }
 
-    // Candles
-    const bodyW = Math.max(3, stepX * 0.58);
+    const bodyW = Math.max(3, stepX * 0.56);
     candles.forEach((c, idx) => {
       const cx = padL + idx * stepX + stepX / 2;
-      const bull = c.c >= c.o;
-      const color = bull ? "#22c55e" : "#ef4444";
+      const color = c.c >= c.o ? "#10b981" : "#ef4444";
       ctx.strokeStyle = color;
       ctx.fillStyle = color;
-
       ctx.beginPath();
       ctx.moveTo(cx, yOf(c.h));
       ctx.lineTo(cx, yOf(c.l));
       ctx.stroke();
-
       const topY = yOf(Math.max(c.o, c.c));
       const botY = yOf(Math.min(c.o, c.c));
       ctx.fillRect(cx - bodyW / 2, topY, bodyW, Math.max(1.5, botY - topY));
     });
 
-    // EMA lines
-    const drawLine = (key, color) => {
+    const drawEma = (key, color) => {
       ctx.strokeStyle = color;
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
       candles.forEach((c, idx) => {
         const x = padL + idx * stepX + stepX / 2;
@@ -213,29 +218,52 @@
       });
       ctx.stroke();
     };
-    drawLine("e20", "#34d399");
-    drawLine("e50", "#f59e0b");
+    drawEma("e20", "#34d399");
+    drawEma("e50", "#fbbf24");
+  }
+
+  function renderAgents(agents) {
+    const grid = el("agentsGrid");
+    grid.innerHTML = "";
+    const list = Array.isArray(agents) && agents.length > 0 ? agents : [
+      { role: "CIO", status: "STANDBY", note: "Menunggu update workflow..." },
+    ];
+    list.forEach((a) => {
+      const st = String(a.status || "STANDBY").toLowerCase().replace(/[^a-z]/g, "");
+      const tile = document.createElement("div");
+      tile.className = "agent-tile";
+      tile.innerHTML = `
+        <div class="agent-top">
+          <span class="agent-role">${a.role}</span>
+          <span class="agent-status st-${st}">${a.status}</span>
+        </div>
+        <div class="agent-note">${a.note || ""}</div>
+      `;
+      grid.appendChild(tile);
+    });
   }
 
   function renderMacro(macro) {
     if (!macro) return;
-    const badge = el("macroRegime");
-    badge.textContent = macro.regime || "NEUTRAL";
-    badge.className = "pill " + (macro.regime === "RISK_ON" ? "pill-buy" : macro.regime === "RISK_OFF" ? "pill-sell" : "pill-wait");
-    el("macroSummary").textContent = macro.summary || "";
+    const regime = macro.regime || "NEUTRAL";
+    el("txtMacroTitle").textContent = `MACRO ANALYST • ${regime} • Sentimen global`;
+    el("txtMacroBody").textContent = macro.summary || "";
+    const badge = el("macroBadge");
+    badge.textContent = regime;
+    badge.className = "badge " + (regime === "RISK_ON" ? "badge-buy" : regime === "RISK_OFF" ? "badge-sell" : "badge-wait");
 
-    const grid = el("macroGrid");
-    grid.innerHTML = "";
+    const strip = el("macroStrip");
+    strip.innerHTML = "";
     (macro.indicators || []).forEach((m) => {
-      const box = document.createElement("div");
-      box.className = "macro-box";
       const chg = Number(m.change_pct || 0);
-      box.innerHTML = `
-        <div class="m-label">${m.key} • ${m.label}</div>
-        <div class="m-val">${m.value !== null ? formatNum(m.value, 2) : "-"}</div>
-        <div class="small mono ${chg >= 0 ? "pos" : "neg"}">${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%</div>
+      const chip = document.createElement("div");
+      chip.className = "macro-chip";
+      chip.innerHTML = `
+        <div class="mc-k">${m.key}</div>
+        <div class="mc-v">${m.value !== null ? fmt(m.value, 2) : "--"}</div>
+        <div class="mc-c ${chg >= 0 ? "pos" : "neg"}">${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%</div>
       `;
-      grid.appendChild(box);
+      strip.appendChild(chip);
     });
   }
 
@@ -244,13 +272,12 @@
     body.innerHTML = "";
     const rows = Array.isArray(history) ? history.slice(0, 12) : [];
     el("historyCount").textContent = `${history.length} entri`;
-
     rows.forEach((r) => {
       const tr = document.createElement("tr");
       const fmtSym = (sym) => {
         const s = (r.symbols || {})[sym];
-        if (!s || s.price === null) return "-";
-        return `${s.signal} (${s.score}/6) ${formatNum(s.price, 2)}`;
+        if (!s || s.price === null) return "--";
+        return `${s.signal} (${s.score}/6) ${fmt(s.price, 2)}`;
       };
       tr.innerHTML = `
         <td>${r.updated_wib}</td>
@@ -263,8 +290,16 @@
     });
   }
 
+  function setTab(tab) {
+    activeTab = tab;
+    el("tabChart").classList.toggle("active", tab === "chart");
+    el("tabAgents").classList.toggle("active", tab === "agents");
+    el("viewChart").classList.toggle("hidden", tab !== "chart");
+    el("viewAgents").classList.toggle("hidden", tab !== "agents");
+  }
+
   async function loadAll() {
-    el("refreshBtn").textContent = "...";
+    el("btnRefresh").textContent = "…";
     try {
       const bust = `?t=${Date.now()}`;
       const [stateRes, histRes] = await Promise.all([
@@ -272,29 +307,43 @@
         fetch(`./data/history.json${bust}`, { cache: "no-store" }),
       ]);
       if (!stateRes.ok) throw new Error(`HTTP ${stateRes.status}`);
-      const state = await stateRes.json();
+      state = await stateRes.json();
       const history = histRes.ok ? await histRes.json() : [];
 
-      currentState = state;
-      el("healthBadge").textContent = state.health === "OK" ? "ONLINE 24/7" : state.health;
-      el("healthBadge").className = "pill " + (state.health === "OK" ? "pill-live" : "pill-wait");
-      el("updatedWib").textContent = state.updated_wib || "-";
+      el("pillStatus").textContent = state.health === "OK" ? "CLOUD LIVE" : state.health;
+      el("txtMeta").textContent = `Cloud 24/7 • Update: ${state.updated_wib || "-"}`;
 
       const symbols = state.symbols || [];
-      renderCards(symbols);
+      renderTickers(symbols);
       const active = symbols.find((x) => x.symbol === selectedSymbol) || symbols[0];
-      if (active) renderDetail(active);
+      if (active) renderSelected(active);
+      renderAgents(state.agents);
       renderMacro(state.macro);
       renderHistory(history);
     } catch (err) {
-      el("healthBadge").textContent = "NO DATA";
-      el("healthBadge").className = "pill pill-sell";
-      el("subtitle").textContent = `Gagal memuat market_state.json: ${err.message}`;
+      el("pillStatus").textContent = "OFFLINE";
+      el("txtMeta").textContent = `Gagal memuat data: ${err.message}`;
     } finally {
-      el("refreshBtn").textContent = "REFRESH";
+      el("btnRefresh").textContent = "↻";
     }
   }
 
-  el("refreshBtn").addEventListener("click", loadAll);
+  el("tabChart").addEventListener("click", () => setTab("chart"));
+  el("tabAgents").addEventListener("click", () => setTab("agents"));
+  el("btnRefresh").addEventListener("click", loadAll);
+  el("pillAuto").addEventListener("click", () => {
+    showToast("Mode Cloud Monitor (tanpa VPS): AUTO TRADE dinonaktifkan.");
+  });
+
+  document.querySelectorAll(".pair-btn").forEach((btn) => {
+    btn.addEventListener("click", () => selectSymbol(btn.dataset.sym));
+  });
+
+  document.querySelectorAll(".act-btn, .sub-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      showToast(`Tombol ${btn.dataset.action} nonaktif di Cloud Monitor (eksekusi butuh VPS MT5).`);
+    });
+  });
+
   loadAll();
 })();

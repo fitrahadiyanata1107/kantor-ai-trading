@@ -402,12 +402,49 @@ def maybe_send_telegram(state: dict[str, Any]) -> None:
         print(f"[WARN] Telegram notification failed: {exc}", file=sys.stderr)
 
 
+def build_agents_status(symbols: list[dict[str, Any]], macro: dict[str, Any]) -> list[dict[str, str]]:
+    """Derive 9 AI Office agent statuses strictly from live fetched data (no fake MT5 state)."""
+    ok_syms = [s for s in symbols if s.get("status") == "OK"]
+    active_signals = [s for s in ok_syms if s.get("signal") in ("BUY", "SELL")]
+    best = max(ok_syms, key=lambda x: x.get("score", 0), default=None)
+
+    if active_signals:
+        cio_state = "SIGNAL"
+        cio_msg = ", ".join(f"{s['symbol']} {s['signal']} ({s['score']}/6)" for s in active_signals)
+    elif best:
+        cio_state = "STANDBY"
+        cio_msg = f"Terkuat: {best['symbol']} {best['bias']} ({best['score']}/6) — tunggu >=5/6"
+    else:
+        cio_state = "ERROR"
+        cio_msg = "Data pasar belum tersedia"
+
+    regime = macro.get("regime", "NEUTRAL")
+    macro_state = "ACTIVE" if regime != "NEUTRAL" else "STANDBY"
+    quant_msg = " | ".join(f"{s['symbol']} {s['score']}/6" for s in ok_syms) or "-"
+    high_vol = [m for m in macro.get("indicators", []) if m.get("key") == "VIX" and abs(m.get("change_pct", 0)) >= 5.0]
+    risk_state = "CAUTION" if (regime == "RISK_OFF" or high_vol) else "OK"
+    risk_msg = "Volatilitas meningkat — selektif" if risk_state == "CAUTION" else "Kondisi risiko normal"
+
+    return [
+        {"role": "CIO", "name": "Chief Investment Officer", "status": cio_state, "note": cio_msg},
+        {"role": "MACRO", "name": "Macro Analyst", "status": macro_state, "note": f"Regime: {regime}"},
+        {"role": "QUANT", "name": "Quant Analyst", "status": "ACTIVE" if ok_syms else "ERROR", "note": quant_msg},
+        {"role": "RISK CRO", "name": "Risk Officer", "status": risk_state, "note": risk_msg},
+        {"role": "EXEC", "name": "Execution Trader", "status": "READ-ONLY", "note": "Tanpa VPS — eksekusi MT5 nonaktif"},
+        {"role": "PORTFOLIO", "name": "Portfolio Manager", "status": "STANDBY", "note": "MT5 balance tidak tersedia di cloud"},
+        {"role": "INST FLOW", "name": "Institutional Flow", "status": "STANDBY", "note": "Memantau bias H1/D1 publik"},
+        {"role": "BACKTEST", "name": "Backtest Engine", "status": "READY", "note": f"{len(ok_syms)}/3 pair M15+H1+D1 OK"},
+        {"role": "F&O", "name": "Futures & Options", "status": "ACTIVE", "note": "Proxy futures: GC=F & CL=F"},
+    ]
+
+
 def main() -> int:
     now_utc = datetime.now(timezone.utc)
     now_wib = now_utc.astimezone(WIB)
 
     symbols_data = [analyze_symbol(spec) for spec in SYMBOLS]
     macro_data = fetch_macro()
+    agents_data = build_agents_status(symbols_data, macro_data)
 
     ok_count = sum(1 for s in symbols_data if s.get("status") == "OK")
     state = {
@@ -419,6 +456,7 @@ def main() -> int:
         "data_source": "Yahoo Finance public chart API (futures proxy for XAUUSD/USOIL)",
         "health": "OK" if ok_count == len(SYMBOLS) else ("DEGRADED" if ok_count > 0 else "ERROR"),
         "macro": macro_data,
+        "agents": agents_data,
         "symbols": symbols_data,
     }
 

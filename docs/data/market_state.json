@@ -40,6 +40,62 @@
       }
     ]
   },
+  "agents": [
+    {
+      "role": "CIO",
+      "name": "Chief Investment Officer",
+      "status": "STANDBY",
+      "note": "Terkuat: BTCUSD BULLISH (4/6) — tunggu >=5/6"
+    },
+    {
+      "role": "MACRO",
+      "name": "Macro Analyst",
+      "status": "ACTIVE",
+      "note": "Regime: RISK_OFF"
+    },
+    {
+      "role": "QUANT",
+      "name": "Quant Analyst",
+      "status": "ACTIVE",
+      "note": "XAUUSD 3/6 | BTCUSD 4/6 | USOIL 2/6"
+    },
+    {
+      "role": "RISK CRO",
+      "name": "Risk Officer",
+      "status": "CAUTION",
+      "note": "Volatilitas meningkat — selektif"
+    },
+    {
+      "role": "EXEC",
+      "name": "Execution Trader",
+      "status": "READ-ONLY",
+      "note": "Tanpa VPS — eksekusi MT5 nonaktif"
+    },
+    {
+      "role": "PORTFOLIO",
+      "name": "Portfolio Manager",
+      "status": "STANDBY",
+      "note": "MT5 balance tidak tersedia di cloud"
+    },
+    {
+      "role": "INST FLOW",
+      "name": "Institutional Flow",
+      "status": "STANDBY",
+      "note": "Memantau bias H1/D1 publik"
+    },
+    {
+      "role": "BACKTEST",
+      "name": "Backtest Engine",
+      "status": "READY",
+      "note": "3/3 pair M15+H1+D1 OK"
+    },
+    {
+      "role": "F&O",
+      "name": "Futures & Options",
+      "status": "ACTIVE",
+      "note": "Proxy futures: GC=F & CL=F"
+    }
+  ],
   "symbols": [
     {
       "symbol": "XAUUSD",
