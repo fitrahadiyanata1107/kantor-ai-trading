@@ -363,7 +363,7 @@ def _score_scalp_m3(
     symbol_key: str = "XAUUSD",
     spread_pts: int = 0,
 ) -> dict[str, Any]:
-    """Strategy 2: Strict M1 Scalping (M5/M15 context, M1 sweep/structure, cost filter, swing SL, RR 1:1)."""
+    """Strategy 2: Momentum Trailing Stop-and-Reverse (SAR) Scalping with spread & sideways protection."""
     h1, m15, m5, m1 = tfs["H1"], tfs["M15"], tfs["M5"], tfs["M1"]
     bull_pts = 0
     bear_pts = 0
@@ -383,17 +383,30 @@ def _score_scalp_m3(
             bear_pts += 1
 
     atr_m1 = max(float(m1.get("atr") or 0.0), 1e-6)
-    ema_gap = abs(float(m1.get("ema20") or 0.0) - float(m1.get("ema50") or 0.0))
-    if m1["bias"] == "NEUTRAL" or ema_gap < 0.12 * atr_m1:
+    ema20_m1 = float(m1.get("ema20") or price)
+    ema50_m1 = float(m1.get("ema50") or price)
+    close_m1 = float(m1.get("close") or price)
+    rsi_m1 = float(m1.get("rsi") or 50.0)
+    ema_gap = abs(ema20_m1 - ema50_m1)
+    dist_ema20 = abs(close_m1 - ema20_m1)
+
+    # Sideways / whipsaw protection (anti ping-pong)
+    in_rsi_deadzone = 46.0 <= rsi_m1 <= 54.0
+    m1_sweep = str(m1.get("sweep") or "NONE")
+    m1_mss = str(m1.get("mss") or "NONE")
+    sideways_blocked = (
+        m1["bias"] == "NEUTRAL"
+        or ema_gap < 0.15 * atr_m1
+        or (in_rsi_deadzone and m1_mss == "NONE")
+    )
+    if sideways_blocked:
         m1_state = "SIDEWAYS/CHOPPY"
-    elif abs(float(m1.get("close") or price) - float(m1.get("ema20") or price)) > 0.25 * atr_m1:
-        m1_state = "TRENDING_BERSIH"
+    elif dist_ema20 > 0.25 * atr_m1:
+        m1_state = "MOMENTUM_TREND"
     else:
         m1_state = "PULLBACK"
 
-    # 2. DETEKSI JEBAKAN (Liquidity Sweep vs Breakout Valid on M1)
-    m1_sweep = str(m1.get("sweep") or "NONE")
-    m1_mss = str(m1.get("mss") or "NONE")
+    # 2. DETEKSI JEBAKAN & MOMENTUM BREAKOUT (M1)
     m1_pa_bull = m1_sweep == "BULL_SWEEP" or m1_mss == "BULL_MSS" or m1.get("pa_signal") in ("BULL_PIN", "BULL_ENGULF")
     m1_pa_bear = m1_sweep == "BEAR_SWEEP" or m1_mss == "BEAR_MSS" or m1.get("pa_signal") in ("BEAR_PIN", "BEAR_ENGULF")
     if m1_pa_bull:
@@ -408,7 +421,7 @@ def _score_scalp_m3(
     else:
         trap_status = "NO_SWEEP"
 
-    # 3. FILTER BIAYA & VOLATILITAS
+    # 3. FILTER BIAYA & SPREAD PROTECTION
     point = 10.0 ** (-digits)
     spread_price = spread_pts * point
     spread_pips = spread_pts / (10.0 if digits in (3, 5) else 1.0)
@@ -424,64 +437,100 @@ def _score_scalp_m3(
         cost_ok = False
         cost_reason = f"Spread USOIL {spread_pips:.1f} pips melebar"
 
-    # 4. SKENARIO EKSEKUSI (SL di luar struktur swing M1, TP1 1:1, TP2 1:1.5)
-    want_buy = bull_pts > bear_pts and bull_pts >= 4 and (m5_bull or m15_bull or m1_sweep == "BULL_SWEEP") and m1_bull_bias and m1["rsi"] <= 68
-    want_sell = bear_pts > bull_pts and bear_pts >= 4 and (m5_bear or m15_bear or m1_sweep == "BEAR_SWEEP") and m1_bear_bias and m1["rsi"] >= 32
+    # 4. FILTER MODE MOMENTUM (avoid chasing overextended spike)
+    not_overextended = dist_ema20 <= 2.2 * atr_m1
+    momentum_bull = (
+        m1_bull_bias
+        and ema20_m1 > ema50_m1
+        and close_m1 > ema20_m1
+        and (m5_bull or m15_bull or m1_mss == "BULL_MSS")
+        and not_overextended
+    )
+    momentum_bear = (
+        m1_bear_bias
+        and ema20_m1 < ema50_m1
+        and close_m1 < ema20_m1
+        and (m5_bear or m15_bear or m1_mss == "BEAR_MSS")
+        and not_overextended
+    )
+    momentum_ok = (momentum_bull or momentum_bear) and not sideways_blocked
+
+    # 5. SKENARIO EKSEKUSI TRAILING STOP-AND-REVERSE (SAR)
+    want_buy = bull_pts > bear_pts and bull_pts >= 4 and momentum_bull and rsi_m1 <= 70
+    want_sell = bear_pts > bull_pts and bear_pts >= 4 and momentum_bear and rsi_m1 >= 30
 
     m1_swing_low = float(m1.get("swing_low") or (price - 1.5 * atr_m1))
     m1_swing_high = float(m1.get("swing_high") or (price + 1.5 * atr_m1))
-    min_sl_dist = max(spread_price * 2.5, 0.8 * atr_m1)
+    sar_dist = max(spread_price * 2.5, 0.9 * atr_m1)
 
     no_trade_reasons: list[str] = []
     if not cost_ok:
         no_trade_reasons.append(cost_reason)
-    if m1_state == "SIDEWAYS/CHOPPY":
-        no_trade_reasons.append("Struktur M1 sideways/choppy")
+    if sideways_blocked:
+        no_trade_reasons.append("Sideways/choppy terdeteksi — SAR & entry ditahan")
+    if not not_overextended:
+        no_trade_reasons.append("Harga overextended dari EMA20 M1 (> 2.2 ATR)")
 
     if want_buy:
-        sl = round(min(m1_swing_low - 0.25 * atr_m1, price - min_sl_dist), digits)
+        sl = round(min(m1_swing_low - 0.25 * atr_m1, price - sar_dist), digits)
         sl_dist = max(price - sl, 1e-6)
         if sl_dist < spread_price * 2.0:
-            no_trade_reasons.append("Jarak SL terlalu sempit vs spread")
+            no_trade_reasons.append("Jarak SAR/SL terlalu sempit vs spread")
         tp1 = round(price + sl_dist, digits)
         tp2 = round(price + 1.5 * sl_dist, digits)
         tp3 = round(price + 2.0 * sl_dist, digits)
-        invalidation = f"Candle M1 close di bawah swing low {m1_swing_low}"
+        invalidation = f"Reverse SELL jika close M1/trailing tembus {sl}"
         direction = "NO TRADE" if no_trade_reasons else "BUY"
         score = bull_pts
     elif want_sell:
-        sl = round(max(m1_swing_high + 0.25 * atr_m1, price + min_sl_dist), digits)
+        sl = round(max(m1_swing_high + 0.25 * atr_m1, price + sar_dist), digits)
         sl_dist = max(sl - price, 1e-6)
         if sl_dist < spread_price * 2.0:
-            no_trade_reasons.append("Jarak SL terlalu sempit vs spread")
+            no_trade_reasons.append("Jarak SAR/SL terlalu sempit vs spread")
         tp1 = round(price - sl_dist, digits)
         tp2 = round(price - 1.5 * sl_dist, digits)
         tp3 = round(price - 2.0 * sl_dist, digits)
-        invalidation = f"Candle M1 close di atas swing high {m1_swing_high}"
+        invalidation = f"Reverse BUY jika close M1/trailing tembus {sl}"
         direction = "NO TRADE" if no_trade_reasons else "SELL"
         score = bear_pts
     else:
         if (m1_bull_bias and m5_bear and m1_sweep != "BULL_SWEEP") or (m1_bear_bias and m5_bull and m1_sweep != "BEAR_SWEEP"):
             no_trade_reasons.append("M1 berlawanan arah M5 tanpa konfirmasi reversal sweep")
         elif not no_trade_reasons:
-            no_trade_reasons.append("Konfluensi M1/M5 belum lengkap")
+            no_trade_reasons.append("Momentum / konfluensi SAR belum memenuhi syarat")
         direction = "NO TRADE"
         score = max(bull_pts, bear_pts)
         is_b = bull_pts >= bear_pts
-        sl = round(min(m1_swing_low - 0.25 * atr_m1, price - min_sl_dist), digits) if is_b else round(max(m1_swing_high + 0.25 * atr_m1, price + min_sl_dist), digits)
+        sl = round(min(m1_swing_low - 0.25 * atr_m1, price - sar_dist), digits) if is_b else round(max(m1_swing_high + 0.25 * atr_m1, price + sar_dist), digits)
         sl_dist = abs(price - sl)
         tp1 = round(price + sl_dist, digits) if is_b else round(price - sl_dist, digits)
         tp2 = round(price + 1.5 * sl_dist, digits) if is_b else round(price - 1.5 * sl_dist, digits)
         tp3 = round(price + 2.0 * sl_dist, digits) if is_b else round(price - 2.0 * sl_dist, digits)
-        invalidation = f"Tunggu struktur M1 sejajar M5 ({m5['bias']})"
+        invalidation = f"Tunggu momentum bersih sejajar M5 ({m5['bias']})"
+
+    if not cost_ok:
+        mode = "BLOCKED_SPREAD"
+    elif sideways_blocked:
+        mode = "STANDBY_SIDEWAYS"
+    elif momentum_ok:
+        mode = "MOMENTUM_SAR"
+    else:
+        mode = "STANDBY_MOMENTUM"
 
     return {
-        "strategy": "SCALP_M1",
+        "strategy": "SCALP_SAR_MOMENTUM",
+        "mode": mode,
         "bias": "BULL" if bull_pts > bear_pts else ("BEAR" if bear_pts > bull_pts else "NEUTRAL"),
         "signal": direction,
         "score": score,
         "max_score": 5,
         "m3_state": m1_state,
+        "momentum_ok": momentum_ok,
+        "spread_ok": cost_ok,
+        "sideways_blocked": sideways_blocked,
+        "allow_reverse": bool(cost_ok and not sideways_blocked and momentum_ok and direction in ("BUY", "SELL")),
+        "sar_distance": round(sar_dist, digits),
+        "reverse_trigger": sl,
         "trap_status": trap_status,
         "cost_filter": cost_reason,
         "invalidation": invalidation,

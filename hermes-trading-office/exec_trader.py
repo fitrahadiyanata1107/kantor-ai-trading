@@ -727,13 +727,21 @@ def close_profitable_reversals(instruments: dict[str, Any]) -> list[dict[str, An
     return closed_events
 
 
-def manage_scalping_trailing_and_tiered_tp(trail_step_pips: float = 10.0) -> dict[str, Any]:
-    """Manage Strategy 2 (Scalping):
-    - Trailing stop with 10 pips step.
-    - Tiered TP: at 100 pips close 1 pos, 150 pips close 1 pos, 200 pips close 1 pos, leaving 1 pos trailing.
+def manage_scalping_trailing_and_tiered_tp(
+    trail_step_pips: float = 10.0,
+    instruments: dict[str, Any] | None = None,
+    allow_reverse: bool = False,
+    sar_cooldown_sec: float = 120.0,
+) -> dict[str, Any]:
+    """Manage Strategy 2 (Scalping Trailing Stop-and-Reverse / SAR):
+    - Trailing stop with configurable pip step.
+    - Tiered TP: at 100p close 1 pos, 150p close 1 pos, 200p close 1 pos, leaving 1 pos trailing.
+    - Protected SAR flip: reverses same-lot ONLY when spread_ok, not sideways_blocked, momentum_ok,
+      opposite signal confirmed, and cooldown elapsed (prevents whipsaw over-trading).
     """
     positions = mt5.positions_get() or []
     sl_state = _load_sl_state()
+    sar_flips = sl_state.setdefault("sar_last_flip", {})
     scalp_by_sym: dict[str, list[Any]] = {}
     for pos in positions:
         com = str(getattr(pos, "comment", "") or "").upper()
@@ -745,7 +753,10 @@ def manage_scalping_trailing_and_tiered_tp(trail_step_pips: float = 10.0) -> dic
 
     trailed: list[dict[str, Any]] = []
     tiered_closed: list[dict[str, Any]] = []
-    now_iso = datetime.now(timezone.utc).isoformat()
+    reversed_events: list[dict[str, Any]] = []
+    now_dt = datetime.now(timezone.utc)
+    now_iso = now_dt.isoformat()
+    now_ts = now_dt.timestamp()
 
     for sym_key, sym_positions in scalp_by_sym.items():
         # 1) Tiered TP: close 1 at 100p (when >3 open), 1 at 150p (when >2 open), 1 at 200p (when >1 open), leave 1 trailing
@@ -784,7 +795,75 @@ def manage_scalping_trailing_and_tiered_tp(trail_step_pips: float = 10.0) -> dic
                         remaining.remove(pos)
                     break
 
-        # 2) Trailing stop (step 10 pips) for all remaining scalping positions
+        # 2) Protected Stop-and-Reverse (SAR) flip if momentum cleanly flipped & spread/sideways filters pass
+        if allow_reverse and instruments and len(remaining) == 1:
+            inst = instruments.get(sym_key) or {}
+            plan = inst.get("scalp_m3_plan") or {}
+            pos = remaining[0]
+            is_buy = pos.type == mt5.POSITION_TYPE_BUY
+            want_sig = str(plan.get("signal") or "NO TRADE").upper()
+            opposite = (is_buy and want_sig == "SELL") or ((not is_buy) and want_sig == "BUY")
+            last_flip = float(sar_flips.get(sym_key) or 0.0)
+            cooldown_ok = (now_ts - last_flip) >= sar_cooldown_sec
+            can_reverse = (
+                opposite
+                and bool(plan.get("spread_ok", False))
+                and not bool(plan.get("sideways_blocked", True))
+                and bool(plan.get("momentum_ok", False))
+                and bool(plan.get("allow_reverse", False))
+                and cooldown_ok
+            )
+            if can_reverse:
+                ok_close, close_msg = _close_position_volume(pos, pos.volume)
+                if ok_close:
+                    rev_type = mt5.ORDER_TYPE_SELL if want_sig == "SELL" else mt5.ORDER_TYPE_BUY
+                    tick = mt5.symbol_info_tick(pos.symbol)
+                    sinfo = mt5.symbol_info(pos.symbol)
+                    if tick is not None and sinfo is not None:
+                        exec_price = float(tick.ask if want_sig == "BUY" else tick.bid)
+                        rev_sl = float(plan.get("sl") or 0.0)
+                        rev_tp = float(plan.get("tp2") or plan.get("tp1") or 0.0)
+                        res = mt5.order_send({
+                            "action": mt5.TRADE_ACTION_DEAL,
+                            "symbol": pos.symbol,
+                            "volume": float(pos.volume),
+                            "type": rev_type,
+                            "price": exec_price,
+                            "sl": rev_sl,
+                            "tp": rev_tp,
+                            "deviation": 30,
+                            "magic": 20260402,
+                            "comment": "HFH-SCALP-SAR",
+                            "type_time": mt5.ORDER_TIME_GTC,
+                            "type_filling": mt5.ORDER_FILLING_IOC,
+                        })
+                        sar_flips[sym_key] = now_ts
+                        rev_ok = res is not None and res.retcode == mt5.TRADE_RETCODE_DONE
+                        _append_journal({
+                            "timestamp_utc": now_iso,
+                            "ticket": getattr(res, "order", 0) if res else 0,
+                            "symbol": pos.symbol,
+                            "direction": want_sig,
+                            "lot": float(pos.volume),
+                            "requested_price": exec_price,
+                            "executed_price": float(getattr(res, "price", exec_price)) if res else exec_price,
+                            "slippage_pts": 0.0,
+                            "sl": rev_sl,
+                            "tp": rev_tp,
+                            "status": "SCALP_SAR_REVERSE" if rev_ok else "SCALP_SAR_FAIL",
+                            "reason": f"SAR flip dari {'BUY' if is_buy else 'SELL'} -> {want_sig} (mode={plan.get('mode')})",
+                        })
+                        reversed_events.append({
+                            "closed_ticket": pos.ticket,
+                            "symbol": pos.symbol,
+                            "new_side": want_sig,
+                            "lot": float(pos.volume),
+                            "ok": rev_ok,
+                            "msg": close_msg,
+                        })
+                        remaining.remove(pos)
+
+        # 3) Trailing stop (step 10 pips) for all remaining scalping positions
         for pos in remaining:
             tkey = str(pos.ticket)
             rec = sl_state.get(tkey) or {}
@@ -831,7 +910,7 @@ def manage_scalping_trailing_and_tiered_tp(trail_step_pips: float = 10.0) -> dic
                 trailed.append({"ticket": pos.ticket, "symbol": pos.symbol, "sl": desired_sl})
 
     _save_sl_state(sl_state)
-    return {"trailed": trailed, "tiered_closed": tiered_closed}
+    return {"trailed": trailed, "tiered_closed": tiered_closed, "reversed": reversed_events}
 
 
 def manage_strategy1_tp1_sl_protection(instruments: dict[str, Any]) -> list[dict[str, Any]]:

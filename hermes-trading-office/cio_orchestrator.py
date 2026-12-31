@@ -255,7 +255,16 @@ def run_cio_cycle(
         else {"liquidity_sl": [], "sl_plus": [], "user_locked": 0}
     )
     rev_closes = close_profitable_reversals(instruments) if (snapshot.get("mt5_connected") and allow_execute and autotrade_enabled) else []
-    scalp_mgr = manage_scalping_trailing_and_tiered_tp(trail_step_pips=10.0) if (snapshot.get("mt5_connected") and allow_execute and autotrade_enabled) else {"trailed": [], "tiered_closed": []}
+    scalp_mgr = (
+        manage_scalping_trailing_and_tiered_tp(
+            trail_step_pips=10.0,
+            instruments=snapshot.get("instruments") or {},
+            allow_reverse=True,
+            sar_cooldown_sec=120.0,
+        )
+        if (snapshot.get("mt5_connected") and allow_execute and autotrade_enabled)
+        else {"trailed": [], "tiered_closed": [], "reversed": []}
+    )
     s1_tp_mgr = manage_strategy1_tp1_sl_protection(instruments) if (snapshot.get("mt5_connected") and allow_execute and autotrade_enabled) else []
     cl_stats = evaluate_and_learn(instruments)
     sl_plus_moves = sl_mgr["sl_plus"]
