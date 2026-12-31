@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HFH // Cloud AI Trading Monitor</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-title">HFH // CLOUD AI MONITOR</div>
+        <div class="brand-sub" id="subtitle">GitHub Pages • Serverless 24/7 (Tanpa VPS)</div>
+      </div>
+      <div class="topbar-actions">
+        <span class="pill pill-live" id="healthBadge">LOADING</span>
+        <button class="btn-refresh" id="refreshBtn" type="button">REFRESH</button>
+      </div>
+    </header>
+
+    <section class="status-strip">
+      <div><span class="muted">MODE</span> <strong class="mono">MONITORING ONLY</strong></div>
+      <div><span class="muted">UPDATE WIB</span> <strong class="mono" id="updatedWib">-</strong></div>
+      <div><span class="muted">SOURCE</span> <strong class="mono">Yahoo Finance</strong></div>
+    </section>
+
+    <section class="cards-grid" id="symbolCards" aria-label="Signal cards">
+      <div class="card skeleton">Memuat data pasar...</div>
+    </section>
+
+    <section class="panel chart-panel">
+      <div class="panel-header">
+        <div>
+          <h2 id="chartTitle">XAUUSD — M15 Chart</h2>
+          <p class="muted small" id="chartMeta">EMA 20 (hijau) • EMA 50 (kuning) • SL/TP level</p>
+        </div>
+        <div class="plan-pills" id="planPills"></div>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="priceChart" width="900" height="320"></canvas>
+      </div>
+    </section>
+
+    <section class="two-col">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Confluence Checklist (6/6)</h2>
+          <span class="pill" id="detailScore">0/6</span>
+        </div>
+        <ul class="factor-list" id="factorList"></ul>
+        <div class="tf-grid" id="tfGrid"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Macro Analyst</h2>
+          <span class="pill" id="macroRegime">NEUTRAL</span>
+        </div>
+        <p class="macro-summary" id="macroSummary">Menunggu data makro...</p>
+        <div class="macro-grid" id="macroGrid"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Riwayat Sinkronisasi Cloud</h2>
+        <span class="muted small" id="historyCount">0 entri</span>
+      </div>
+      <div class="table-wrap">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>Waktu (WIB)</th>
+              <th>Regime</th>
+              <th>XAUUSD</th>
+              <th>BTCUSD</th>
+              <th>USOIL</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <p>
+        <strong>Catatan:</strong> Dashboard ini berjalan 100% di <strong>GitHub Actions + GitHub Pages</strong> tanpa memerlukan VPS.
+        Data harga diambil dari API publik Yahoo Finance (proxy futures <code>GC=F</code> untuk XAUUSD dan <code>CL=F</code> untuk USOIL).
+        Mode ini hanya untuk <strong>monitoring &amp; analisis</strong> — tidak menjalankan order otomatis ke MT5.
+      </p>
+    </footer>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

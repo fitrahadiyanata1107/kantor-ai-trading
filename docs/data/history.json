@@ -1,0 +1,27 @@
+[
+  {
+    "updated_wib": "2026-12-31 19:30 WIB",
+    "timestamp": 1798720222,
+    "regime": "RISK_OFF",
+    "symbols": {
+      "XAUUSD": {
+        "price": 3567.0,
+        "signal": "WAIT",
+        "score": 3,
+        "bias": "BEARISH"
+      },
+      "BTCUSD": {
+        "price": 50828.75,
+        "signal": "WAIT",
+        "score": 4,
+        "bias": "BULLISH"
+      },
+      "USOIL": {
+        "price": 80.69,
+        "signal": "WAIT",
+        "score": 2,
+        "bias": "BULLISH"
+      }
+    }
+  }
+]
