@@ -14,6 +14,7 @@ BRIEFING_PATH = SHARED_DIR / "macro_briefing.md"
 
 FF_CALENDAR_URL = "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
 FNG_CRYPTO_URL = "https://api.alternative.me/fng/?limit=1"
+CLEVELAND_FED_NOWCAST_URL = "https://www.clevelandfed.org/indicators-and-data/inflation-nowcasting"
 
 HIGH_IMPACT_KEYWORDS = ("fomc", "non-farm", "nfp", "cpi", "core pce", "interest rate", "fed", "gdp", "powell")
 
@@ -22,6 +23,55 @@ def _fetch_json(url: str, timeout: int = 8) -> Any:
     req = urllib.request.Request(url, headers={"User-Agent": "HermesTradingOffice/1.0"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         return json.loads(resp.read().decode("utf-8"))
+
+
+def _fetch_yahoo_last(ticker: str, timeout: int = 6) -> dict[str, float] | None:
+    """Fetch latest close & 1-day % change from Yahoo Finance public chart API."""
+    try:
+        import urllib.parse
+        encoded = urllib.parse.quote(ticker, safe="")
+        url = f"https://query1.finance.yahoo.com/v8/finance/chart/{encoded}?interval=1d&range=5d"
+        raw = _fetch_json(url, timeout=timeout)
+        res = (raw.get("chart", {}).get("result") or [{}])[0]
+        closes = [float(x) for x in ((res.get("indicators", {}).get("quote") or [{}])[0].get("close") or []) if x is not None]
+        if not closes:
+            return None
+        last_v = closes[-1]
+        prev_v = closes[-2] if len(closes) >= 2 else last_v
+        chg = ((last_v - prev_v) / prev_v * 100.0) if prev_v else 0.0
+        return {"value": round(last_v, 3), "change_pct": round(chg, 2)}
+    except Exception:
+        return None
+
+
+def collect_inflation_macro_context() -> dict[str, Any]:
+    """Intermarket rates/dollar/vol context + Cleveland Fed Inflation Nowcasting reference."""
+    dxy = _fetch_yahoo_last("DX-Y.NYB")
+    us10y = _fetch_yahoo_last("^TNX")
+    us3m = _fetch_yahoo_last("^IRX")
+    vix = _fetch_yahoo_last("^VIX")
+
+    curve_10y_3m = None
+    if us10y and us3m:
+        curve_10y_3m = round(us10y["value"] - us3m["value"], 3)
+
+    if us10y and dxy and us10y["change_pct"] > 1.0 and dxy["change_pct"] > 0.2:
+        inflation_pressure = "HAWKISH_PRESSURE"
+    elif us10y and dxy and us10y["change_pct"] < -1.0 and dxy["change_pct"] < -0.2:
+        inflation_pressure = "DOVISH_RELIEF"
+    else:
+        inflation_pressure = "NEUTRAL"
+
+    return {
+        "nowcast_url": CLEVELAND_FED_NOWCAST_URL,
+        "nowcast_note": "Cek manual CPI/Core CPI/PCE/Core PCE harian di Cleveland Fed Inflation Nowcasting (JS-rendered, tanpa REST API publik).",
+        "inflation_pressure": inflation_pressure,
+        "dxy": dxy,
+        "us10y": us10y,
+        "us3m": us3m,
+        "curve_10y_3m": curve_10y_3m,
+        "vix": vix,
+    }
 
 
 def collect_macro_state() -> dict[str, Any]:
@@ -100,10 +150,15 @@ def collect_macro_state() -> dict[str, Any]:
         permission = "CLEAR TO TRADE"
         macro_rec = "Aman untuk trading"
 
+    # 3. Intermarket Rates / Inflation Nowcasting Context (beyond ForexFactory & DXY)
+    intermarket = collect_inflation_macro_context()
+
     catalysts = [
         f"Crypto Fear & Greed Index berada di {fng_val} ({fng_label}) -> rezim {regime}.",
         f"Jadwal USD penting 24 jam ke depan: {len(upcoming_events)} event terpantau.",
         halt_reason or caution_reason or "Tidak ada rilis FOMC/NFP/CPI dalam jendela blackout (-30m/+60m).",
+        f"Tekanan Yield/USD ({intermarket['inflation_pressure']}): US10Y={intermarket['us10y']['value'] if intermarket['us10y'] else '-'}% | US3M={intermarket['us3m']['value'] if intermarket['us3m'] else '-'}% | Curve={intermarket['curve_10y_3m'] if intermarket['curve_10y_3m'] is not None else '-'}% | VIX={intermarket['vix']['value'] if intermarket['vix'] else '-'}.",
+        f"Inflation Nowcasting (CPI/PCE): {CLEVELAND_FED_NOWCAST_URL}",
     ]
 
     result = {
@@ -114,6 +169,7 @@ def collect_macro_state() -> dict[str, Any]:
         "macro_rec": macro_rec,
         "fng_value": fng_val,
         "fng_label": fng_label,
+        "inflation_nowcast": intermarket,
         "upcoming_events": upcoming_events[:8],
         "catalysts": catalysts,
         "halt_reason": halt_reason or caution_reason,
@@ -137,6 +193,12 @@ def write_macro_briefing(data: dict[str, Any]) -> None:
         else ("CAUTION (Kurangi Lot 50%)" if data["permission"] == "CAUTION" else "CLEAR TO TRADE")
     )
 
+    inf = data.get("inflation_nowcast") or {}
+    dxy_s = f"{inf['dxy']['value']} ({inf['dxy']['change_pct']:+.2f}%)" if inf.get("dxy") else "-"
+    u10_s = f"{inf['us10y']['value']}% ({inf['us10y']['change_pct']:+.2f}%)" if inf.get("us10y") else "-"
+    u3m_s = f"{inf['us3m']['value']}% ({inf['us3m']['change_pct']:+.2f}%)" if inf.get("us3m") else "-"
+    vix_s = f"{inf['vix']['value']} ({inf['vix']['change_pct']:+.2f}%)" if inf.get("vix") else "-"
+
     md = "\n".join([
         "# MACRO & FUNDAMENTAL BRIEFING",
         f"- **Waktu Analisis:** {data['timestamp_wib']}",
@@ -145,8 +207,11 @@ def write_macro_briefing(data: dict[str, Any]) -> None:
         f"- **Bias Fundamental:** {data['sentiment'].upper()}",
         f"- **Status Izin Trading:** {perm_line}",
         "",
-        "## 1. Peta Intermarket & Likuiditas",
+        "## 1. Peta Intermarket, Yield & Inflation Nowcasting",
         f"- **Indeks Sentimen (Fear & Greed):** {data['fng_value']} ({data['fng_label']}) -> *Interpretasi: {data['regime']}*",
+        f"- **Tekanan Inflasi / Suku Bunga:** {inf.get('inflation_pressure', 'NEUTRAL')}",
+        f"- **DXY:** {dxy_s} | **US10Y:** {u10_s} | **US3M:** {u3m_s} | **Spread 10Y-3M:** {inf.get('curve_10y_3m', '-')}% | **VIX:** {vix_s}",
+        f"- **Cleveland Fed Inflation Nowcasting (CPI/Core CPI/PCE):** {inf.get('nowcast_url', CLEVELAND_FED_NOWCAST_URL)}",
         "- **Status Sentimen:** " + data["sentiment"],
         "- **Rekomendasi Makro:** " + data["macro_rec"],
         "",
