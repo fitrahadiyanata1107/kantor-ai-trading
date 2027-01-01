@@ -1,8 +1,8 @@
 {
   "ok": true,
   "source": "github_cloud",
-  "timestamp_utc": "2027-01-01 16:56:09 UTC",
-  "updated_wib": "2027-01-01 23:56 WIB",
+  "timestamp_utc": "2027-01-01 22:31:34 UTC",
+  "updated_wib": "2027-01-02 05:31 WIB",
   "mt5_connected": false,
   "autotrade_enabled": false,
   "account": {
@@ -24,7 +24,7 @@
     "regime": "RISK_OFF",
     "permission": "SELECTIVE",
     "fng_value": 50,
-    "timestamp_wib": "2027-01-01 23:56 WIB",
+    "timestamp_wib": "2027-01-02 05:31 WIB",
     "summary": "Tekanan saham / lonjakan VIX terdeteksi — sentimen pasar cenderung Risk-Off.",
     "indicators": [
       {
@@ -69,7 +69,7 @@
         "rr_ratio": "1:1.5"
       },
       "BTCUSD": {
-        "risk_status": "SELL",
+        "risk_status": "CLOUD_WAIT",
         "lot_size": 0.0,
         "rr_ratio": "1:1.5"
       },
@@ -84,7 +84,7 @@
       "tp": 0,
       "be": 0,
       "sl": 0,
-      "date_wib": "2027-01-01"
+      "date_wib": "2027-01-02"
     }
   },
   "journal_count": 0,
@@ -100,14 +100,14 @@
     "tp": 0,
     "be": 0,
     "sl": 0,
-    "date_wib": "2027-01-01"
+    "date_wib": "2027-01-02"
   },
   "agents": {
     "CIO": {
       "role": "CIO",
       "name": "Chief Investment Officer",
-      "status": "SIGNAL",
-      "note": "BTCUSD SELL (6/6)"
+      "status": "STANDBY",
+      "note": "Terkuat: BTCUSD BEARISH (4/6) — tunggu >=5/6"
     },
     "MACRO": {
       "role": "MACRO",
@@ -119,7 +119,7 @@
       "role": "QUANT",
       "name": "Quant Analyst",
       "status": "ACTIVE",
-      "note": "XAUUSD 3/6 | BTCUSD 6/6 | USOIL 3/6"
+      "note": "XAUUSD 3/6 | BTCUSD 4/6 | USOIL 3/6"
     },
     "RISK CRO": {
       "role": "RISK CRO",
@@ -177,17 +177,17 @@
     },
     "BTCUSD": {
       "symbol": "BTCUSD",
-      "bid": 49066.2,
-      "ask": 49066.2,
+      "bid": 47738.2,
+      "ask": 47738.2,
       "spread": 0,
-      "signal": "SELL",
-      "score": "6/6",
-      "entry": 49066.2,
-      "sl": 49419.91,
-      "tp1": 48535.63,
-      "tp2": 48181.92,
+      "signal": "WAIT",
+      "score": "4/6",
+      "entry": 47738.2,
+      "sl": 48167.94,
+      "tp1": 47093.59,
+      "tp2": 46663.86,
       "tp3": null,
-      "risk_status": "SELL",
+      "risk_status": "CLOUD_WAIT",
       "lot_size": 0.0,
       "rr_ratio": "1:1.5"
     },
