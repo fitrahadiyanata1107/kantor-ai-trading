@@ -1,8 +1,8 @@
 {
   "ok": true,
   "source": "github_cloud",
-  "timestamp_utc": "2027-01-02 02:55:36 UTC",
-  "updated_wib": "2027-01-02 09:55 WIB",
+  "timestamp_utc": "2027-01-02 09:50:32 UTC",
+  "updated_wib": "2027-01-02 16:50 WIB",
   "mt5_connected": false,
   "autotrade_enabled": false,
   "account": {
@@ -24,7 +24,7 @@
     "regime": "RISK_OFF",
     "permission": "SELECTIVE",
     "fng_value": 50,
-    "timestamp_wib": "2027-01-02 09:55 WIB",
+    "timestamp_wib": "2027-01-02 16:50 WIB",
     "summary": "Tekanan saham / lonjakan VIX terdeteksi — sentimen pasar cenderung Risk-Off.",
     "indicators": [
       {
@@ -177,15 +177,15 @@
     },
     "BTCUSD": {
       "symbol": "BTCUSD",
-      "bid": 47196.88,
-      "ask": 47196.88,
+      "bid": 46955.4,
+      "ask": 46955.4,
       "spread": 0,
       "signal": "SELL",
       "score": "5/6",
-      "entry": 47196.88,
-      "sl": 47701.7,
-      "tp1": 46439.64,
-      "tp2": 45934.82,
+      "entry": 46955.4,
+      "sl": 47382.01,
+      "tp1": 46315.48,
+      "tp2": 45888.87,
       "tp3": null,
       "risk_status": "SELL",
       "lot_size": 0.0,
